@@ -1,0 +1,21 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/skills/pr-self-review/scripts/gate.mjs",
+              "--claude-hook"
+            ],
+            "timeout": 30,
+            "statusMessage": "Checking the PR self-review verdict"
+          }
+        ]
+      }
+    ]
+  }
+}

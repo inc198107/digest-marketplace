@@ -1,0 +1,3 @@
+# Skills, hooks and scripts run through sh and node on every platform: always LF.
+* text=auto eol=lf
+*.png binary

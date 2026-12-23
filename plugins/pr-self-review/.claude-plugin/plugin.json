@@ -1,0 +1,23 @@
+{
+  "name": "pr-self-review",
+  "version": "0.1.0",
+  "description": "Reviews every local change of a DevDigest branch before a pull request, and blocks opening, merging or pushing while a critical finding is open.",
+  "author": {
+    "name": "D.Belchenko"
+  },
+  "homepage": "https://github.com/inc198107/digest-marketplace/tree/main/plugins/pr-self-review",
+  "repository": "https://github.com/inc198107/digest-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "quality-gate",
+    "hooks",
+    "devdigest"
+  ],
+  "dependencies": [
+    "frontend-kit",
+    "backend-kit",
+    "ts-quality"
+  ]
+}

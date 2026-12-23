@@ -1,0 +1,16 @@
+{
+  "name": "devdigest-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for a locally running DevDigest: list review agents, run one on a pull request, and read findings, conventions and blast radius.",
+  "author": {
+    "name": "D.Belchenko"
+  },
+  "homepage": "https://github.com/inc198107/digest-marketplace/tree/main/plugins/devdigest-mcp",
+  "repository": "https://github.com/inc198107/digest-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "code-review",
+    "devdigest"
+  ]
+}

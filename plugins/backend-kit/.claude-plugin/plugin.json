@@ -1,0 +1,18 @@
+{
+  "name": "backend-kit",
+  "version": "0.1.0",
+  "description": "Fastify, Drizzle ORM and PostgreSQL skills, plus the DevDigest onion architecture rules with a boundary checker and a post-edit hook.",
+  "author": {
+    "name": "D.Belchenko"
+  },
+  "homepage": "https://github.com/inc198107/digest-marketplace/tree/main/plugins/backend-kit",
+  "repository": "https://github.com/inc198107/digest-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "fastify",
+    "drizzle",
+    "postgresql",
+    "onion-architecture",
+    "devdigest"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "sdd-workflow",
+  "version": "0.1.0",
+  "description": "Spec-driven development for DevDigest: agents for spec, plan, implementation, verification, tests and docs, plus skills to run a plan and review the run.",
+  "author": {
+    "name": "D.Belchenko"
+  },
+  "homepage": "https://github.com/inc198107/digest-marketplace/tree/main/plugins/sdd-workflow",
+  "repository": "https://github.com/inc198107/digest-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "spec-driven-development",
+    "agents",
+    "workflow",
+    "planning",
+    "devdigest"
+  ],
+  "dependencies": [
+    "frontend-kit",
+    "backend-kit",
+    "ts-quality"
+  ]
+}

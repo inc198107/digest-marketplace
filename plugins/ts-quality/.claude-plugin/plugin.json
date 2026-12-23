@@ -1,0 +1,19 @@
+{
+  "name": "ts-quality",
+  "version": "0.1.0",
+  "description": "TypeScript quality skills: type-level TypeScript, Zod validation, hermetic unit tests with Vitest, and OWASP-based web security review.",
+  "author": {
+    "name": "D.Belchenko"
+  },
+  "homepage": "https://github.com/inc198107/digest-marketplace/tree/main/plugins/ts-quality",
+  "repository": "https://github.com/inc198107/digest-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "typescript",
+    "zod",
+    "vitest",
+    "unit-testing",
+    "security",
+    "owasp"
+  ]
+}

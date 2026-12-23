@@ -1,0 +1,45 @@
+{
+  "name": "digest-marketplace",
+  "description": "Claude Code plugins built around DevDigest: frontend, backend and TypeScript skills, a spec-driven workflow, a pull request gate and an MCP server.",
+  "owner": {
+    "name": "D.Belchenko"
+  },
+  "plugins": [
+    {
+      "name": "frontend-kit",
+      "source": "./plugins/frontend-kit",
+      "description": "React and Next.js skills: where frontend code lives, React best practices, and React Testing Library with Vitest.",
+      "category": "development"
+    },
+    {
+      "name": "ts-quality",
+      "source": "./plugins/ts-quality",
+      "description": "TypeScript quality skills: type-level TypeScript, Zod validation, hermetic unit tests with Vitest, and OWASP-based web security review.",
+      "category": "development"
+    },
+    {
+      "name": "backend-kit",
+      "source": "./plugins/backend-kit",
+      "description": "Fastify, Drizzle ORM and PostgreSQL skills, plus the DevDigest onion architecture rules with a boundary checker and a post-edit hook.",
+      "category": "development"
+    },
+    {
+      "name": "sdd-workflow",
+      "source": "./plugins/sdd-workflow",
+      "description": "Spec-driven development for DevDigest: agents for spec, plan, implementation, verification, tests and docs, plus skills to run a plan and review the run.",
+      "category": "workflow"
+    },
+    {
+      "name": "pr-self-review",
+      "source": "./plugins/pr-self-review",
+      "description": "Reviews every local change of a DevDigest branch before a pull request, and blocks opening, merging or pushing while a critical finding is open.",
+      "category": "review"
+    },
+    {
+      "name": "devdigest-mcp",
+      "source": "./plugins/devdigest-mcp",
+      "description": "MCP server for a locally running DevDigest: list review agents, run one on a pull request, and read findings, conventions and blast radius.",
+      "category": "integration"
+    }
+  ]
+}
