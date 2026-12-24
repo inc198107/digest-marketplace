@@ -1,6 +1,6 @@
 {
   "name": "digest-marketplace",
-  "description": "Claude Code plugins built around DevDigest: frontend, backend and TypeScript skills, a spec-driven workflow, a pull request gate and an MCP server.",
+  "description": "Claude Code plugins for spec-driven development, TypeScript skills, architecture review and research, plus two plugins for DevDigest.",
   "owner": {
     "name": "D.Belchenko"
   },
@@ -20,13 +20,25 @@
     {
       "name": "backend-kit",
       "source": "./plugins/backend-kit",
-      "description": "Fastify, Drizzle ORM and PostgreSQL skills, plus the DevDigest onion architecture rules with a boundary checker and a post-edit hook.",
+      "description": "Fastify, Drizzle ORM and PostgreSQL skills, plus onion architecture rules with an opt-in boundary checker, a module scaffold and a post-edit hook.",
       "category": "development"
     },
     {
-      "name": "sdd-workflow",
-      "source": "./plugins/sdd-workflow",
-      "description": "Spec-driven development for DevDigest: agents for spec, plan, implementation, verification, tests and docs, plus skills to run a plan and review the run.",
+      "name": "research-tools",
+      "source": "./plugins/research-tools",
+      "description": "A read-only researcher agent that answers one question from the repository or the web, with a source for every finding.",
+      "category": "research"
+    },
+    {
+      "name": "architecture-review",
+      "source": "./plugins/architecture-review",
+      "description": "A read-only agent that audits a change against the architecture rules the repository itself has documented.",
+      "category": "review"
+    },
+    {
+      "name": "sdd-engineering",
+      "source": "./plugins/sdd-engineering",
+      "description": "Spec-driven development for any repository: agents for spec, plan, implementation, verification, tests and docs, plus skills to run a plan and review the run.",
       "category": "workflow"
     },
     {
@@ -41,5 +53,8 @@
       "description": "MCP server for a locally running DevDigest: list review agents, run one on a pull request, and read findings, conventions and blast radius.",
       "category": "integration"
     }
-  ]
+  ],
+  "renames": {
+    "sdd-workflow": "sdd-engineering"
+  }
 }

@@ -1,7 +1,6 @@
 # Before → after
 
 Refactors of the common mistakes, in a neutral "room bookings" domain so the patterns transfer.
-The full, real implementation of these patterns is `server/src/modules/agents/`.
 
 ## Contents
 
@@ -62,7 +61,7 @@ app.post('/rooms/:id/bookings',
   });
 ```
 
-(`ConflictError` would be a new `AppError` subclass with code `conflict`; the global handler maps it.)
+(`ConflictError` would be a new application error with code `conflict`; the global handler maps it.)
 
 ## 2. Service locator → narrow deps
 
@@ -139,7 +138,7 @@ function toBooking(row: BookingRow): Booking {
   return { id: row.id, room_id: row.roomId, from: row.from.toISOString(), to: row.to.toISOString() };
 }
 // routes.ts
-{ schema: { response: { 200: Booking } } }   // Booking: Zod contract in @devdigest/shared
+{ schema: { response: { 200: Booking } } }   // Booking: Zod contract the client shares
 ```
 
 ## 5. External call inside a transaction → before/after, idempotent
@@ -167,7 +166,7 @@ async pay(workspaceId: string, id: string) {
 
 If the write fails after a successful capture, retrying the use case is safe because the gateway
 call is idempotent. For multi-step flows, record the intent first (`status: 'capturing'`) and let a
-JobRunner job reconcile.
+background job reconcile.
 
 ## 6. Ambient clock → injected time
 
@@ -188,7 +187,7 @@ import { MAX_RESULTS } from '../../modules/bookings/constants.js';   // adapter 
 ```
 
 **After**: the adapter takes `{ maxResults }` in its constructor; `platform/container.ts` passes
-the value (from config or the port's defaults declared in `@devdigest/shared`). The adapter knows
+the value (from config or the port's defaults). The adapter knows
 nothing about modules.
 
 ## 8. vi.mock of a library → fake of your port

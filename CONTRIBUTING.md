@@ -1,36 +1,26 @@
 # Contributing
 
+Read these first:
+
+- [Plugin guidelines](docs/PLUGIN-GUIDELINES.md): what a plugin must have and must not do
+- [Security](docs/SECURITY.md): secrets, paths, hooks, and what to do after an unsafe release
+- [Releases](docs/RELEASES.md): versions, tags, channels and rollback
+
 ## Layout
 
 ```
 .claude-plugin/marketplace.json   the catalog
-plugins/<name>/
-  .claude-plugin/plugin.json      the manifest; nothing else goes in this folder
-  skills/<skill>/SKILL.md
-  agents/<agent>.md
-  hooks/hooks.json
-  bin/                            commands on the PATH of the Bash tool
-  evals/  tests/
-  README.md  LICENSE
-scripts/                          repository checks and the MCP build
+plugins/<name>/                   one folder per plugin
+docs/                             rules for this repository
+scripts/                          repository checks, release helpers and the MCP build
 ```
 
-## Rules
+## Change a plugin
 
-1. **English only.** Skills, docs, comments and trigger phrases.
-2. **The version lives only in `plugin.json`.** Raise it with every change to the plugin, otherwise users keep
-   the old copy. Major: a rule or a command changes meaning or goes away. Minor: something new. Patch: a fix.
-3. **Never rename a published plugin.** If you must, add the old name to `renames` in `marketplace.json`.
-4. **A plugin sees only its own files.** It is copied to a cache when it is installed. Use
-   `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}` for its files, never `.claude/skills/...` or `../`.
-5. **Use scoped names across components:** `sdd-workflow:implementer` for an agent, `ts-quality:zod` for a
-   skill, `mcp__plugin_<plugin>_<server>__<tool>` for an MCP tool. List the other plugin in `dependencies`.
-6. **No `hooks`, `mcpServers` or `permissionMode` in an agent.** Claude Code ignores them in plugins. Put the
-   hook in `hooks/hooks.json` and check `agent_type` in the script.
-7. **A hook must stay quiet elsewhere.** It runs in every project where the plugin is enabled.
-8. **Third-party content needs a licence** that allows redistribution, and a row in the
-   `THIRD_PARTY_NOTICES.md` of the plugin.
-9. **Commands in `bin/` must be executable:** `git update-index --chmod=+x plugins/<name>/bin/<command>`.
+1. Make the change and raise `version` in `plugin.json`. The version lives nowhere else.
+2. Add the entry to `CHANGELOG.md`, and update `README.md` and `COMPATIBILITY.md` if they are affected.
+3. If the description changed, copy it to `marketplace.json`.
+4. Run the checks below and open a pull request.
 
 ## Check your change
 
@@ -47,7 +37,4 @@ of this on every pull request.
 To try a plugin without installing it, start `claude --plugin-dir plugins/<name>`. For a plugin with
 dependencies, pass `--plugin-dir` once for each.
 
-## Release
-
-1. Merge the pull request with the raised version. Users get it with their next update.
-2. Tag it: `claude plugin tag plugins/<name> --push`. This creates `<name>--v<version>`.
+Evals are real, billed model calls. CI does not run them.

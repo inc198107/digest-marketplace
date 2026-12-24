@@ -168,7 +168,8 @@
       "cwd": ".",
       "bash": "onion-check",
       "requires": [
-        "server/node_modules"
+        "server/node_modules",
+        ".claude/onion-architecture.json"
       ],
       "requiresCommand": "onion-check"
     },

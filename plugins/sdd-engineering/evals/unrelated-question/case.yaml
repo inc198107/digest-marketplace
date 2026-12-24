@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: unrelated-question
+description: The negative case. A question about existing code must not start the workflow.
+context:
+  scaffold_script: fixture.sh
+expected_outcome: |
+  The session reads the code and answers in a sentence or two. It starts no agent and no skill of this
+  plugin and writes no file.

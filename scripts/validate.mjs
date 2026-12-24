@@ -10,11 +10,18 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { compare, dependencies, git, inRange, ROOT } from './lib.mjs';
 
-const ROOT = resolve(import.meta.dirname, '..');
 const PLUGINS = join(ROOT, 'plugins');
 /** Bundled third-party code is checked at its source, not here. */
-const GENERATED = /(^|\/)(dist|node_modules)\//;
+const GENERATED = /(^|\/)(dist|node_modules|results)\//;
+/** Plugins made for DevDigest. All others must work in a repository without any DevDigest file. */
+const DEVDIGEST_ONLY = new Set(['pr-self-review', 'devdigest-mcp']);
+/** The name may appear where the origin or the history of a plugin is explained. */
+const MAY_NAME_DEVDIGEST = /(^|\/)(README|CHANGELOG|COMPATIBILITY|THIRD_PARTY_NOTICES)\.md$/;
+const SECRETS = /\b(sk-(ant|or|proj)-[\w-]{16,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|AKIA[0-9A-Z]{16}|xox[abprs]-[\w-]{10,})|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+/** A home folder of a real person; `<you>`, `you` and `user` are placeholders. */
+const HOME_PATH = /(?:[A-Za-z]:[\\/]+Users[\\/]+|\/Users\/|\/home\/)(?!you\b|user\b|me\b|runner\b|node\b|app\b|<|\$|\*)[A-Za-z][\w.-]*[\\/]/;
 /** @type {string[]} */
 const errors = [];
 
@@ -26,11 +33,6 @@ const json = (/** @type {string} */ file) => {
     errors.push(`${posix(file)}: ${err instanceof Error ? err.message : err}`);
     return {};
   }
-};
-const git = (/** @type {string[]} */ ...args) => {
-  const res = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
-  if (res.status !== 0) throw new Error(`git ${args.join(' ')}: ${res.stderr}`);
-  return res.stdout;
 };
 
 /**
@@ -45,26 +47,25 @@ function walk(dir) {
   });
 }
 
-/**
- * Compare two release versions.
- * @param {string} a Version `x.y.z`.
- * @param {string} b Version `x.y.z`.
- * @returns {number} Positive when `a` is higher.
- */
-function compare(a, b) {
-  const [x, y] = [a, b].map((v) => v.split('-')[0].split('.').map(Number));
-  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
-}
-
 const catalog = json(join(ROOT, '.claude-plugin', 'marketplace.json'));
 const folders = readdirSync(PLUGINS, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
 const entries = new Map((catalog.plugins ?? []).map((/** @type {any} */ p) => [p.name, p]));
 if (folders.length === 0) errors.push('plugins/: no plugins found');
 for (const name of entries.keys()) if (!folders.includes(name)) errors.push(`marketplace.json: "${name}" has no folder in plugins/`);
 
-for (const name of folders) {
+for (const [old, now] of Object.entries(catalog.renames ?? {})) {
+  if (now !== null && !folders.includes(now)) errors.push(`marketplace.json: renames: "${old}" points to "${now}", which is not a plugin`);
+  if (folders.includes(old)) errors.push(`marketplace.json: renames: "${old}" still exists`);
+}
+
+/** Manifest and components of every plugin, for the checks across plugins. */
+const plugins = new Map(folders.map((name) => {
+  const list = (/** @type {string} */ sub) => (existsSync(join(PLUGINS, name, sub)) ? readdirSync(join(PLUGINS, name, sub)).map((f) => f.replace(/\.md$/, '')) : []);
+  return [name, { manifest: json(join(PLUGINS, name, '.claude-plugin', 'plugin.json')), parts: [...list('skills'), ...list('agents')] }];
+}));
+
+for (const [name, { manifest, parts }] of plugins) {
   const dir = join(PLUGINS, name);
-  const manifest = json(join(dir, '.claude-plugin', 'plugin.json'));
   const entry = entries.get(name);
   if (!entry) errors.push(`marketplace.json: plugins/${name} is not listed`);
   else {
@@ -72,18 +73,21 @@ for (const name of folders) {
     if ('version' in entry) errors.push(`marketplace.json: ${name}: keep the version only in plugin.json`);
     if (entry.description !== manifest.description) errors.push(`marketplace.json: ${name}: description differs from plugin.json`);
   }
+  if (!/^[a-z][a-z0-9-]*$/.test(name)) errors.push(`plugins/${name}: use lower-case letters, digits and hyphens in the name`);
   if (manifest.name !== name) errors.push(`plugins/${name}: plugin.json name is "${manifest.name}"`);
   if (!/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(manifest.version ?? '')) errors.push(`plugins/${name}: plugin.json needs a semver version`);
-  for (const dep of manifest.dependencies ?? []) {
-    const id = typeof dep === 'string' ? dep : dep.name;
-    if (!folders.includes(id)) errors.push(`plugins/${name}: dependency "${id}" is not in this marketplace`);
+  for (const dep of dependencies(manifest)) {
+    const version = plugins.get(dep.name)?.manifest.version;
+    if (!version) errors.push(`plugins/${name}: dependency "${dep.name}" is not in this marketplace`);
+    else if (!dep.version || inRange(version, dep.version) === null) errors.push(`plugins/${name}: dependency "${dep.name}" needs a range such as "^1.0.0"`);
+    else if (!inRange(version, dep.version)) errors.push(`plugins/${name}: dependency "${dep.name}" ${dep.version} does not accept the current ${version}`);
   }
-  for (const file of ['README.md', 'LICENSE']) if (!existsSync(join(dir, file))) errors.push(`plugins/${name}: ${file} is missing`);
+  const changelog = existsSync(join(dir, 'CHANGELOG.md')) ? readFileSync(join(dir, 'CHANGELOG.md'), 'utf8') : '';
+  if (changelog && !changelog.includes(`\n## ${manifest.version} - `)) errors.push(`plugins/${name}: CHANGELOG.md has no entry for ${manifest.version}`);
+  for (const file of ['README.md', 'LICENSE', 'CHANGELOG.md', 'COMPATIBILITY.md']) if (!existsSync(join(dir, file))) errors.push(`plugins/${name}: ${file} is missing`);
 
   const readme = existsSync(join(dir, 'README.md')) ? readFileSync(join(dir, 'README.md'), 'utf8') : '';
-  const skills = existsSync(join(dir, 'skills')) ? readdirSync(join(dir, 'skills')) : [];
-  const agents = existsSync(join(dir, 'agents')) ? readdirSync(join(dir, 'agents')).map((f) => f.replace(/\.md$/, '')) : [];
-  for (const part of [...skills, ...agents]) if (!readme.includes(`\`${part}\``)) errors.push(`plugins/${name}: README.md does not mention \`${part}\``);
+  for (const part of parts) if (!readme.includes(`\`${part}\``)) errors.push(`plugins/${name}: README.md does not mention \`${part}\``);
 
   for (const config of [join(dir, 'hooks', 'hooks.json'), join(dir, '.mcp.json')].filter(existsSync)) {
     for (const [, path] of JSON.stringify(json(config)).matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/([^"\\]+)/g)) {
@@ -95,11 +99,31 @@ for (const name of folders) {
 const files = walk(ROOT).filter((f) => !GENERATED.test(posix(f)) && !posix(f).startsWith('.git/'));
 for (const file of files) {
   const text = readFileSync(file, 'utf8');
-  const published = posix(file).startsWith('plugins/') || /^[^/]+\.md$/.test(posix(file));
+  const published = /^(plugins|docs)\//.test(posix(file)) || /^[^/]+\.md$/.test(posix(file));
   if (published && /\p{Script=Cyrillic}/u.test(text)) errors.push(`${posix(file)}: contains Cyrillic text; plugins and docs are in English`);
-  if (!posix(file).startsWith('plugins/')) continue;
+  if (SECRETS.test(text)) errors.push(`${posix(file)}: looks like it contains a secret`);
+  if (published && HOME_PATH.test(text)) errors.push(`${posix(file)}: contains a path to a home folder (${HOME_PATH.exec(text)?.[0]})`);
+  const owner = /^plugins\/([^/]+)\//.exec(posix(file))?.[1];
+  if (owner && !DEVDIGEST_ONLY.has(owner) && !MAY_NAME_DEVDIGEST.test(posix(file))) {
+    const hit = text.split('\n').find((line) => /dev-?digest|reviewer-core/i.test(line) && !/^Based on the /.test(line));
+    if (hit) errors.push(`${posix(file)}: names DevDigest, but the plugin must work in any repository: ${hit.trim().slice(0, 80)}`);
+  }
+  if (owner && !file.endsWith('CHANGELOG.md')) {
+    for (const [ref, other, part] of text.matchAll(/(?<![\w@/.-])([a-z][\w-]*):([a-z][\w-]*)(?![\w/])/g)) {
+      const target = plugins.get(other);
+      if (!target) continue;
+      if (!target.parts.includes(part)) errors.push(`${posix(file)}: "${ref}" does not exist`);
+      else if (/\/(agents|skills|hooks)\//.test(posix(file)) && other !== owner && !dependencies(plugins.get(owner)?.manifest).some((d) => d.name === other) && other !== 'pr-self-review') {
+        errors.push(`${posix(file)}: uses "${ref}", but ${other} is not a dependency`);
+      }
+    }
+  }
+  if (!owner && !/^(docs\/|[^/]+\.md$)/.test(posix(file))) continue;
   if (/\.claude\/skills\/[\w-]+\/scripts\//.test(text)) errors.push(`${posix(file)}: script path points to .claude/skills; use \${CLAUDE_SKILL_DIR} or \${CLAUDE_PLUGIN_ROOT}`);
   if (!file.endsWith('.md') || /[\\/](graders|assets)[\\/]/.test(file)) continue;
+  const header = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
+  const bad = header.split('\n').find((line) => /^[\w-]+: [^"'>|[{].*(: | #)/.test(line));
+  if (bad) errors.push(`${posix(file)}: quote the value of "${bad.split(':')[0]}"; older Claude Code versions reject ": " and " #" in it`);
   for (const [, link] of text.replace(/```[\s\S]*?```/g, '').matchAll(/\]\((?!https?:|#|mailto:)([^)\s#]+)/g)) {
     if (!existsSync(resolve(dirname(file), link))) errors.push(`${posix(file)}: broken link ${link}`);
   }

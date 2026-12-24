@@ -1,117 +1,56 @@
 # onion-architecture
 
-**Version:** 1.1.0 (`metadata.version` in [SKILL.md](SKILL.md)) · **Updated:** 2026-11-25
+**Version:** 2.0.0 (`metadata.version` in [SKILL.md](SKILL.md))
 
-A skill that makes the agent build and review **backend code as an Onion (ports and adapters)**
-on this stack: Fastify 5, Drizzle ORM 0.38, Zod 3, Postgres 16 + pgvector, Vitest 2, and LLM
-adapters (openai SDK / OpenRouter). It decides which ring a piece of code belongs to, which way
-imports may point, and how each tool fits its ring. Three checks and a Claude Code hook enforce
-it mechanically.
+A skill that makes the agent build and review **TypeScript backend code as an Onion (ports and
+adapters)**: which ring a piece of code belongs to, which way imports may point, and how Fastify,
+Drizzle, Zod, Postgres, Vitest and external systems fit the rings.
+
+The rules work in any repository. The checks, the hook and the scaffold are opt-in: they need
+`.claude/onion-architecture.json` in the repository, see
+[references/enforcement.md](references/enforcement.md).
 
 ## Scope
 
 | Covered here | Covered elsewhere |
 |---|---|
-| Rings, dependency direction, ports, composition root, DI | Fastify API details (hooks, plugins, serialization) → `fastify-best-practices` |
+| Rings, dependency direction, ports, composition root, DI | Fastify API details → `fastify-best-practices` |
 | Where domain rules, use cases, repositories, adapters and routes live | Drizzle query syntax, relations, migrations → `drizzle-orm-patterns` |
-| Transactions / unit of work, row mapping, workspace scoping | Tables, indexes, constraints → `postgresql-table-design` |
+| Transactions / unit of work, row mapping, tenant scoping | Tables, indexes, constraints → `postgresql-table-design` |
 | Error mapping, response schemas, request context | Zod API → `zod`; types and tsconfig → `typescript-expert` |
 | Tests per ring, fakes vs mocks | Frontend placement → `frontend-ui-architecture` |
-| Boundary enforcement (dependency-cruiser, ast-grep, contract parity, hook, scaffold) | |
 
-Where `fastify-best-practices` (decorator DI, autoload, SQL in plugins) or `drizzle-orm-patterns`
-(repositories on a concrete `db` used directly) conflict with the rings, this skill wins; see
-SKILL.md §1. Those skills are installed from `skills-lock.json` and are not edited.
-
-**Precedence:** module `CLAUDE.md`/`INSIGHTS.md` → the reference module
-(`server/src/modules/agents/`) → this skill. Legacy code is not restructured unless asked; the
-checks only fail on *new* violations.
+Where `fastify-best-practices` or `drizzle-orm-patterns` conflict with the rings, this skill wins; see
+SKILL.md §1. The repository's own architecture docs win over this skill; see SKILL.md §2.
 
 ## Files
 
 | File | Contents |
 |---|---|
-| [SKILL.md](SKILL.md) | Overrides, precedence, rings, workflow, principles, "where does it go?", module layout and wiring, tool bindings, pragmatism, red flags, enforcement |
-| [references/rings-and-rules.md](references/rings-and-rules.md) | The canon: Palermo's tenets, dependency rule, port ownership, composition root and Pure DI, use cases, functional core, aggregates and transactions, critiques |
-| [references/http-edge.md](references/http-edge.md) | Fastify plugins and encapsulation, Zod type provider (version trap), response schemas, context, errors, decorators, job handlers, SSE |
-| [references/persistence.md](references/persistence.md) | Repositories, row mapping, unit of work with Drizzle, workspace scoping, schema/migrations, pgvector, cross-module data, debt recipes |
-| [references/adapters.md](references/adapters.md) | Gateways, port locations, LLM adapters, GitHub/git/fs, secrets, clock/ids, reviewer-core as the core, adding an external system |
+| [SKILL.md](SKILL.md) | Overrides, precedence, rings, workflow, principles, "where does it go?", module layout, tool bindings, red flags, enforcement |
+| [references/rings-and-rules.md](references/rings-and-rules.md) | The canon: dependency rule, port ownership, composition root, use cases, functional core, transactions, critiques |
+| [references/http-edge.md](references/http-edge.md) | Fastify plugins, Zod type provider, response schemas, context, errors, job handlers, SSE |
+| [references/persistence.md](references/persistence.md) | Repositories, row mapping, unit of work with Drizzle, tenant scoping, pgvector, cross-module data |
+| [references/adapters.md](references/adapters.md) | Gateways, port locations, LLM adapters, secrets, clock and ids, pure packages |
 | [references/testing.md](references/testing.md) | Tests per ring, fakes vs mocks, contract tests for fakes, Testcontainers, `app.inject` |
-| [references/enforcement.md](references/enforcement.md) | Every rule of the three checks, baselines, the hook, the scaffold, adding a rule, gotchas, alternatives |
-| [references/devdigest-map.md](references/devdigest-map.md) | Ring map of server/ and reviewer-core/, the agents reference module, known-debt registry, repayment order, shared-copy drift |
+| [references/enforcement.md](references/enforcement.md) | Setup, every rule of the checks, baselines, the hook, the scaffold, gotchas |
 | [references/examples.md](references/examples.md) | Before/after refactors in a neutral domain |
-| [scripts/check-boundaries.sh](scripts/check-boundaries.sh) | Runs the three checks (`--all` lists known debt) |
-| [scripts/check-conventions.mjs](scripts/check-conventions.mjs) | ast-grep convention rules + baseline |
-| [scripts/check-shared-parity.mjs](scripts/check-shared-parity.mjs) | Compares the two `@devdigest/shared` copies + baseline |
-| [scripts/hook-post-edit.mjs](scripts/hook-post-edit.mjs) | PostToolUse hook entry point |
-| [scripts/new-module.mjs](scripts/new-module.mjs) | Scaffolds a module by rings with fake-based tests |
-
-Files outside the skill that belong to it:
-
-- `server/.onion-rings.cjs`: ring definitions (single source of truth).
-- `server/.dependency-cruiser.cjs`: dependency rules.
-- `server/.dependency-cruiser-known-violations.json`, `server/.onion-conventions-known.json`,
-  `server/.shared-parity-known.json`: baselines of known debt.
-- `hooks/hooks.json` of the plugin: the PostToolUse hook.
-- `bin/onion-check`, `bin/onion-new-module` of the plugin: the commands.
-
-## Usage
-
-- **Automatic:** Claude loads the skill when a task matches its description: creating, moving or
-  reviewing backend code, a new module/route/service/repository/adapter/LLM call, or "where should
-  this go?". The skill intentionally has no `paths` frontmatter: in Claude Code `paths` restricts
-  activation to matching files, which would stop it from helping while planning or reviewing a
-  snippet.
-- **Manual:** `/backend-kit:onion-architecture`.
-- **Checks:** `onion-check` from the repo
-  root (Git Bash on Windows). The hook runs them after every agent edit in scope.
-- **New module:** `onion-new-module <name>`.
-- **Eval:** the four cases in `evals/` at the plugin root need a DevDigest checkout to read from.
-
-## Versioning
-
-SemVer in `metadata.version` (the Agent Skills spec has no top-level `version`).
-
-- **MAJOR:** a rule changes meaning or is removed, or a check starts failing code it accepted.
-- **MINOR:** a new rule, check, section, reference file, script or eval.
-- **PATCH:** wording, examples, links, baseline refreshes after debt removal.
-
-Every change bumps the version and adds a changelog entry.
+| `assets/` | Example ring map and dependency-cruiser config |
+| `scripts/` | `run-checks.mjs` (behind `onion-check`), its two own checks, the hook, `new-module.mjs`, `config.mjs` |
 
 ## Changelog
 
-### 1.1.0 — 2026-11-25
+### 2.0.0 — 2026-12-24
 
-- New dependency rules `infrastructure-not-to-http` and `root-only-as-types` (two directions of
-  the ring table that were not enforced) and convention rule `adapter-built-in-root` (reviewer-core
-  LLM adapters arrive through a barrel that dependency-cruiser cannot see past). None of them
-  fires on the current code, so the baselines are unchanged. The barrel gap is documented in
-  enforcement.md §4.
-- Reference module fixes from the `pr-self-review` runs: `snapshotVersion` is workspace-scoped;
-  `update`, `setSkills` and `linkSkill` run in one unit of work that locks the agent row
-  (`getForUpdate`, `FOR NO KEY UPDATE`); only a config change writes the version; linked skills
-  must belong to the agent's workspace (`knownSkillIds`, pure `unknownSkillIds`, 422 otherwise);
-  `GET /agents/:id/models` calls one use case (`modelsForAgent`); a corrupt snapshot is a 500,
-  not a 422; an `agentsStoreContract` suite runs against the fake and Postgres.
+- The skill and its references no longer describe one repository. Paths and names are a default layout.
+- The checks read the repository layout from `.claude/onion-architecture.json`. Repositories that used the
+  checks before must add that file; ring maps and baselines keep working as they are.
+- `references/devdigest-map.md` was removed: it was a map of the DevDigest repository.
+- Added example configs in `assets/`.
 
-### 1.0.0 — 2026-11-25
+### 1.1.0 and 1.0.0
 
-- Initial version, built from the sources below (checked 2026-11-25 unless noted).
-- Mechanical enforcement: dependency-cruiser rings (13 rules), ast-grep conventions (5 rules),
-  contract parity of the two `@devdigest/shared` copies, a PostToolUse hook, and baselines with
-  60 + 57 + 4 known entries.
-- Reference implementation: `server/src/modules/agents/` refactored as the pilot (narrow deps,
-  `domain.ts`, `ports.ts`, `DrizzleAgentsUnitOfWork`, response schemas, request bodies moved to
-  `@devdigest/shared`, fake-based unit tests); hermetic and integration tests pass.
-- Scaffold script for new modules; it passes all three checks out of the box.
-- Version traps documented: `fastify-type-provider-zod` 4.x for Zod 3; Drizzle 0.38 `relations()`
-  vs v1 `defineRelations`; Vitest 2 docs at v2.vitest.dev.
-- Checked against the four `evals/` cases with one run that used the skill and no baseline run:
-  29 of 29 assertions passed. The run's feedback led to guidance on new `AppError` subclasses,
-  reading another module's data without a facade, new use cases inside legacy modules, prompt
-  builders and model ids for module LLM features, reading PR files at the head SHA, route tests for
-  DB-backed modules, baseline matching by text, and dropping the scaffold's unit of work for
-  single-statement writes.
+Versions written for the DevDigest repository.
 
 ## Sources
 

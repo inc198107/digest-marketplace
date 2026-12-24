@@ -48,3 +48,7 @@ node scripts/build-mcp.mjs <path to dev-digest>
 ```
 
 The licences of the bundled packages are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+
+## Versions
+
+See [CHANGELOG.md](CHANGELOG.md) and [COMPATIBILITY.md](COMPATIBILITY.md).

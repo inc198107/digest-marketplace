@@ -28,3 +28,7 @@ real, billed model call.
 ## Licences
 
 `typescript-expert` and `zod` come from other projects; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Versions
+
+See [CHANGELOG.md](CHANGELOG.md) and [COMPATIBILITY.md](COMPATIBILITY.md).

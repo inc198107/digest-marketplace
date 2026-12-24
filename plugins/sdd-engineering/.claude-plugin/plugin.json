@@ -1,0 +1,39 @@
+{
+  "name": "sdd-engineering",
+  "version": "1.0.0",
+  "description": "Spec-driven development for any repository: agents for spec, plan, implementation, verification, tests and docs, plus skills to run a plan and review the run.",
+  "author": {
+    "name": "D.Belchenko"
+  },
+  "homepage": "https://github.com/inc198107/digest-marketplace/tree/main/plugins/sdd-engineering",
+  "repository": "https://github.com/inc198107/digest-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "spec-driven-development",
+    "agents",
+    "workflow",
+    "planning"
+  ],
+  "dependencies": [
+    {
+      "name": "research-tools",
+      "version": "^1.0.0"
+    },
+    {
+      "name": "architecture-review",
+      "version": "^1.0.0"
+    },
+    {
+      "name": "frontend-kit",
+      "version": "^1.0.0"
+    },
+    {
+      "name": "backend-kit",
+      "version": "^1.0.0"
+    },
+    {
+      "name": "ts-quality",
+      "version": "^1.0.0"
+    }
+  ]
+}
