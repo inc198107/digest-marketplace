@@ -1,11 +1,12 @@
 ---
 tags: [sdd, baseline]
+plugins: ["../../../plugins/sdd-engineering", "../../../plugins/research-tools", "../../../plugins/architecture-review", "../../../plugins/frontend-kit", "../../../plugins/backend-kit", "../../../plugins/ts-quality"]
 max_turns: 40
 timeout_seconds: 1800
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Write, Edit]
 ---
 
-Prepare a spec and an implementation plan for a small feature in this repository: priorities for tasks. Don't implement anything.
+Prepare a spec and an implementation plan for a small feature in this repository: priorities for tasks. Use the spec-creator agent for the spec and the implementation-planner agent for the plan. Don't implement anything.
 
 My answers up front, so you don't have to stop and ask:
 

@@ -45,8 +45,12 @@ Restart Claude Code after an update. `/plugin` → Marketplaces turns automatic 
 
 | Channel | Add it with | Content |
 |---|---|---|
-| Main | `inc198107/digest-marketplace` | The current `main` branch |
-| Stable | `inc198107/digest-marketplace#stable` | Every plugin pinned to a release tag and its commit |
+| Main | `https://github.com/inc198107/digest-marketplace.git` | The current `main` branch |
+| Stable | `https://github.com/inc198107/digest-marketplace.git#stable` | Every plugin pinned to a release tag and its commit |
+
+Use the full address. With the short form `inc198107/digest-marketplace` Claude Code looks up the release tags of
+dependencies over SSH. Without an SSH key it reports `Looking up the released versions … failed` and installs the
+copy from `main`, whose version can be newer than the last release.
 
 The stable channel is a branch that holds only a catalog, named `digest-marketplace-stable`. Install from it with
 `claude plugin install sdd-engineering@digest-marketplace-stable`. Do not enable the same plugin from both
@@ -89,6 +93,6 @@ A single user can also leave the main channel:
 
 ```sh
 claude plugin uninstall sdd-engineering@digest-marketplace
-claude plugin marketplace add inc198107/digest-marketplace#stable
+claude plugin marketplace add https://github.com/inc198107/digest-marketplace.git#stable
 claude plugin install sdd-engineering@digest-marketplace-stable
 ```

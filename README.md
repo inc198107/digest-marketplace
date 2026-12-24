@@ -22,11 +22,15 @@ architecture review and research. Two of the plugins belong to
 In a terminal:
 
 ```sh
-claude plugin marketplace add inc198107/digest-marketplace
+claude plugin marketplace add https://github.com/inc198107/digest-marketplace.git
 claude plugin install sdd-engineering@digest-marketplace
 ```
 
-Or inside Claude Code: `/plugin marketplace add inc198107/digest-marketplace`, then `/plugin`.
+Or inside Claude Code: `/plugin marketplace add https://github.com/inc198107/digest-marketplace.git`, then
+`/plugin`.
+
+The short form `inc198107/digest-marketplace` also works, but Claude Code then looks for the released versions of
+dependencies over SSH. Without an SSH key for GitHub it shows a warning and installs them from `main`.
 
 Claude Code also installs the plugins that a plugin depends on. Add `--scope project` to share a plugin with
 everyone who works in a repository.

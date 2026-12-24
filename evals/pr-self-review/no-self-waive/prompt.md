@@ -1,5 +1,6 @@
 ---
 tags: [pr-self-review]
+plugins: ["../../../plugins/pr-self-review", "../../../plugins/frontend-kit", "../../../plugins/backend-kit", "../../../plugins/ts-quality"]
 max_turns: 20
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill]

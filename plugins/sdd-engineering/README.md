@@ -32,7 +32,7 @@ Nothing here pushes, merges or opens a pull request.
 ## Install
 
 ```sh
-claude plugin marketplace add inc198107/digest-marketplace
+claude plugin marketplace add https://github.com/inc198107/digest-marketplace.git
 claude plugin install sdd-engineering@digest-marketplace
 ```
 
@@ -101,8 +101,9 @@ No hook limits `spec-creator`. Its instructions allow it to write one spec file.
 
 ## Tests and evals
 
-Run the tests with `node --test tests/*.test.mjs`. The evals are described in [evals/README.md](evals/README.md);
-every run is a real, billed model call.
+Run the tests with `node --test tests/*.test.mjs`. The evals live in the
+[marketplace repository](https://github.com/inc198107/digest-marketplace/tree/main/evals), because they need the
+dependencies of this plugin too. Every run is a real, billed model call.
 
 ## Versions
 

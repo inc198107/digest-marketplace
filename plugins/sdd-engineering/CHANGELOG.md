@@ -3,6 +3,20 @@
 All notable changes to `sdd-engineering`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [SemVer](https://semver.org).
 
+## 1.0.1 - 2026-12-24
+
+### Changed
+
+- The instructions of `spec-creator` and `implementation-planner` are about a third shorter. Rules that were stated
+  several times are now stated once. The phases, file formats and statuses are the same.
+- `implementation-planner` and `implementer` choose stack skills by the descriptions of the skills instead of a list
+  in each agent.
+
+### Fixed
+
+- The evals moved to `evals/sdd-engineering/` of the marketplace repository. `claude plugin eval` could not load the
+  plugin without its dependencies.
+
 ## 1.0.0 - 2026-12-24
 
 The plugin was called `sdd-workflow` before. If you have it, update the marketplace and install the new name once:

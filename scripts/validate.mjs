@@ -99,7 +99,7 @@ for (const [name, { manifest, parts }] of plugins) {
 const files = walk(ROOT).filter((f) => !GENERATED.test(posix(f)) && !posix(f).startsWith('.git/'));
 for (const file of files) {
   const text = readFileSync(file, 'utf8');
-  const published = /^(plugins|docs)\//.test(posix(file)) || /^[^/]+\.md$/.test(posix(file));
+  const published = /^(plugins|docs|evals)\//.test(posix(file)) || /^[^/]+\.md$/.test(posix(file));
   if (published && /\p{Script=Cyrillic}/u.test(text)) errors.push(`${posix(file)}: contains Cyrillic text; plugins and docs are in English`);
   if (SECRETS.test(text)) errors.push(`${posix(file)}: looks like it contains a secret`);
   if (published && HOME_PATH.test(text)) errors.push(`${posix(file)}: contains a path to a home folder (${HOME_PATH.exec(text)?.[0]})`);
@@ -118,7 +118,16 @@ for (const file of files) {
       }
     }
   }
-  if (!owner && !/^(docs\/|[^/]+\.md$)/.test(posix(file))) continue;
+  // `claude plugin eval` rejects a plugin when a case does not name its dependencies as well.
+  if (/(^|\/)evals\/.*\/prompt\.md$/.test(posix(file))) {
+    const named = JSON.parse(/^plugins: (\[.*\])$/m.exec(text)?.[1] ?? '[]').map((/** @type {string} */ p) => posix(resolve(dirname(file), p)).replace('plugins/', ''));
+    const tested = named.length > 0 ? named : [owner];
+    for (const name of tested) {
+      if (!plugins.has(name)) errors.push(`${posix(file)}: plugins: "${name}" does not exist`);
+      for (const dep of dependencies(plugins.get(name)?.manifest ?? {})) if (!tested.includes(dep.name)) errors.push(`${posix(file)}: ${name} needs ${dep.name} in "plugins"${owner ? '; move the eval to evals/ in the repository root' : ''}`);
+    }
+  }
+  if (!owner && !/^((docs|evals)\/|[^/]+\.md$)/.test(posix(file))) continue;
   if (/\.claude\/skills\/[\w-]+\/scripts\//.test(text)) errors.push(`${posix(file)}: script path points to .claude/skills; use \${CLAUDE_SKILL_DIR} or \${CLAUDE_PLUGIN_ROOT}`);
   if (!file.endsWith('.md') || /[\\/](graders|assets)[\\/]/.test(file)) continue;
   const header = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
