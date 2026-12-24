@@ -1,4 +1,4 @@
-# Testing by ring (Vitest 2)
+# Testing by ring (Vitest)
 
 The payoff of the rings is cheap tests: the inner rings run with no database, network or
 container. Palermo's fourth tenet, "all application core code can be compiled and run separately
@@ -11,17 +11,17 @@ from infrastructure", is what these tests prove.
 - [3. Keep fakes honest: contract tests](#3-keep-fakes-honest-contract-tests)
 - [4. Repositories against real Postgres](#4-repositories-against-real-postgres)
 - [5. HTTP with app.inject](#5-http-with-appinject)
-- [6. Project specifics](#6-project-specifics)
+- [6. Finding the repository's conventions](#6-finding-the-repositorys-conventions)
 
 ## 1. What to test where
 
 | Ring | Test type | Dependencies | Example |
 |---|---|---|---|
-| Domain | unit, many cases, `it.each` | none | `test/agents-domain.test.ts` |
-| Application | unit, a few per use case | in-memory fakes of the module's ports | `test/agents-service.test.ts` |
-| Infrastructure: repository | integration `*.it.test.ts` | real Postgres + pgvector (Testcontainers) | `test/agents-versions.it.test.ts` |
-| Infrastructure: external adapter | unit with recorded responses, or a thin contract test | the SDK's HTTP layer stubbed, never the SDK's types in the core | `test/price-book.test.ts` |
-| HTTP | `app.inject` through `buildApp` | `ContainerOverrides` + test DB or fakes | `test/routes-smoke.test.ts` |
+| Domain | unit, many cases, `it.each` | none | `test/labels-domain.test.ts` |
+| Application | unit, a few per use case | in-memory fakes of the module's ports | `test/labels-service.test.ts` |
+| Infrastructure: repository | integration `*.it.test.ts` | real Postgres + pgvector (Testcontainers) | `test/labels-store.it.test.ts` |
+| Infrastructure: external adapter | unit with recorded responses, or a thin contract test | the SDK's HTTP layer stubbed, never the SDK's types in the core | `test/github-client.test.ts` |
+| HTTP | `app.inject` through the app factory | overridden adapters + test DB or fakes | `test/routes-smoke.test.ts` |
 
 Most new tests belong in the first two rows. "The first tests to write should be component
 tests" (Goldberg) holds for routes, but domain rules deserve their own exhaustive unit tests.
@@ -47,9 +47,9 @@ const uow = { run: (work) => work(store) };            // fake unit of work
 const service = new AgentsService({ store, uow, listModels: async () => [] });
 ```
 
-- Fakes of shared ports (`LLMProvider`, `GitClient`, …) live in `src/adapters/mocks.ts`;
-  `MockLLMProvider` validates its fixture against `req.schema`, which catches contract drift.
-- Inject fakes through constructor deps (use cases) or `ContainerOverrides` (HTTP tests).
+- Fakes of shared ports live in one file. Let a fake LLM validate its fixture against the request's
+  schema: that catches contract drift.
+- Inject fakes through constructor deps (use cases) or adapter overrides (HTTP tests).
   Patching private fields (`(service as any).repo = …`) is a symptom of a service locator.
 
 ## 3. Keep fakes honest: contract tests
@@ -79,29 +79,26 @@ behaviour (ordering, scoping, idempotency).
 
 - In-memory databases differ from production (Vocke, Practical Test Pyramid); Postgres-specific
   behaviour (jsonb, `onConflict`, pgvector, transactions) needs the real engine.
-- `test/helpers/pg.ts`: `dockerAvailable()` gate → `startPg()` (testcontainers
-  `pgvector/pgvector:pg16` + migrations) → `seed(db)`. Name the file `*.it.test.ts` so the
-  hermetic suite excludes it.
+- Start Postgres with Testcontainers, apply the migrations, and skip the suite when Docker is
+  missing. Give the file its own suffix (`*.it.test.ts`) so the hermetic suite excludes it.
 - Each test creates the records it needs; don't depend on another test's leftovers.
 - Transactions: assert that a failure inside `uow.run` leaves no partial writes.
 
 ## 5. HTTP with app.inject
 
-- `buildApp({ config, db?, overrides })` builds the app without listening; `app.inject()` boots
+- An app factory (`buildApp({ config, db, overrides })`) builds the app without listening; `app.inject()` boots
   plugins and sends requests in-process; `await app.close()` afterwards (Fastify Testing guide).
 - Assert on the status, the error envelope `{ error: { code, message } }` and the contract shape;
   a declared `response` schema means extra fields are already stripped.
-- Without a `secrets` override the real `LocalSecretsProvider` reads `~/.devdigest/secrets.json`
-  and `process.env`; pass `MockSecretsProvider` to keep a test hermetic.
-- `ContainerOverrides` covers external adapters only; module repositories and units of work
-  (`agentsRepo`, `agentsUow`) are not overridable. Route tests for DB-backed modules are therefore
-  `*.it.test.ts` against real Postgres; test use-case logic with fakes one ring down instead.
+- Override the secrets source too, or the test reads the developer's real keys.
+- If the container can't replace module repositories, route tests for DB-backed modules are
+  integration tests against real Postgres; test use-case logic with fakes one ring down instead.
 
-## 6. Project specifics
+## 6. Finding the repository's conventions
 
-- Commands (in `server/`): hermetic `pnpm exec vitest run --exclude '**/*.it.test.ts'`;
-  integration `pnpm exec vitest run .it.test` (Docker required).
-- Tests live flat in `server/test/`; name them `<module>-<subject>.test.ts`.
-- Vitest docs for this version: https://v2.vitest.dev (the main site documents a later major).
-- On Windows six `runIncremental` tests in `indexer-pipeline.test.ts` fail with `ENOENT` regardless
-  of your change (see `server/INSIGHTS.md`).
+- Commands: read them from `package.json` scripts, the CI workflow and the repository's docs. Keep the
+  hermetic suite separate from the one that needs Docker.
+- Placement and names: mirror the neighbouring tests. If there are none, use
+  `test/<module>-<subject>.test.ts`, and `*.it.test.ts` for tests that need a database.
+- The Vitest site documents the latest major; older majors have their own site, such as
+  https://v2.vitest.dev.

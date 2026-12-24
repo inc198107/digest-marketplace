@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: spec-and-plan-small-feature
+description: The fixed scenario for the cost baseline. Keep the prompt and the fixture unchanged between measurements.
+context:
+  scaffold_script: fixture.sh
+expected_outcome: |
+  The session hands the spec to spec-creator and the plan to implementation-planner. The answers in the
+  prompt settle every blocking question, so both files are written without asking again. The spec has
+  numbered EARS criteria for the new option, the order of the list, old tasks without a priority and an
+  invalid value. Every task of the plan names the criteria it satisfies, and its checks use the test
+  command that exists (npm test). No code is written.

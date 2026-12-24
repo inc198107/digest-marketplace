@@ -66,8 +66,7 @@ labels, a unit of work, an LLM, a GitHub client. An **adapter** implements it.
   `select * from labels`.
 - Shape the port for what the core needs, not after a tool's API. A port that mirrors the
   Drizzle query builder or the OpenAI client just moves the coupling.
-- Ports shared by several packages live in `@devdigest/shared` (`adapters.ts`: `LLMProvider`,
-  `GitHubClient`, `GitClient`, `SecretsProvider`, …). Module-local ports live in the module's
+- Ports shared by several packages live in the shared contracts. Module-local ports live in the module's
   `ports.ts`.
 - **Adapters translate; they don't decide.** Business decisions made inside an adapter (retry
   until a business condition holds, filter by a business rule) belong in the core.
@@ -80,7 +79,7 @@ labels, a unit of work, an LLM, a GitHub client. An **adapter** implements it.
 "A Composition Root is a (preferably) unique location in an application where modules are
 composed together" (Seemann), as close to the entry point as possible.
 
-- In DevDigest the composition root is `app.ts` (`buildApp`), `platform/container.ts`,
+- In the default layout the composition root is `app.ts` (the app factory), `platform/container.ts`,
   `server.ts` and the module registry `modules/index.ts`. Routes plugins finish the job for
   their module: they take container-built dependencies and construct the use case.
 - **Pure DI**: constructor (or function) arguments, no DI container library. Palermo (2013):
@@ -89,8 +88,7 @@ composed together" (Seemann), as close to the entry point as possible.
 - **Service locator is the anti-pattern to avoid.** Passing the whole `Container` into a service
   hides what it needs, lets it reach any adapter, and forces tests to fake the whole container or
   patch private fields. Give the service a `deps` object with the 2–4 things it uses.
-- The container may cache lazily built adapters and repositories (existing getters `git`,
-  `agentsRepo`, `repoIntel`, async `llm(id)`). It is the only code that calls `new` on them.
+- The container may cache lazily built adapters and repositories. It is the only code that calls `new` on them.
 
 ## 5. Use cases: what a service is (and is not)
 
@@ -105,8 +103,8 @@ coordinates tasks".
   ports, inside one unit of work when there are several writes) → return a contract shape.
 - Inputs are plain, already-parsed values (`workspaceId`, a `z.infer` type), never `request`.
 - Outputs are domain or contract shapes, never rows.
-- Throw `AppError` subclasses for outcomes the caller can act on (`NotFoundError`,
-  `ValidationError`, `ConfigError`, `ExternalServiceError`); never set HTTP status codes.
+- Throw typed application errors for outcomes the caller can act on (`NotFoundError`,
+  `ValidationError`, `ExternalServiceError`); never set HTTP status codes.
 - A use case may call another module only through that module's facade.
 
 ## 6. Functional core, imperative shell
@@ -157,9 +155,9 @@ behaviour-rich objects, are the best interfaces between components.
 | Boundary | Crosses as |
 |---|---|
 | HTTP → use case | `z.infer` of the request schema + `RequestContext` fields (`workspaceId`, `userId`) |
-| Use case → HTTP | contract shape from `@devdigest/shared`, serialized by the `response` schema |
+| Use case → HTTP | contract shape, serialized by the `response` schema |
 | Repository → use case | domain/contract shape, mapped from rows inside the repository |
-| Adapter → use case | port return type (e.g. `UnifiedDiff`, `StructuredResult<T>`), never SDK objects |
+| Adapter → use case | port return type, never SDK objects |
 
 ## 9. Modules: package by component, layer inside
 
@@ -168,10 +166,10 @@ oriented modules which are internally layered". nodebestpractices §1.1–1.2 sa
 Node: structure by business component, three tiers inside each (entry points, domain, data
 access). Graça adds: a component only changes the data it owns.
 
-- One module per business capability (`agents`, `reviews`, `labels`), rings inside it.
+- One module per business capability (`orders`, `bookings`, `labels`), rings inside it.
 - A module's tables are its own. Other modules read them through its facade (`index.ts` /
-  `types.ts`, exposed via the container like `container.repoIntel`), not by joining its tables.
-- Cross-cutting infrastructure (db client, JobRunner, RunBus, adapters) is shared, built once in
+  `types.ts`, exposed via the container), not by joining its tables.
+- Cross-cutting infrastructure (db client, job runner, event bus, adapters) is shared, built once in
   the composition root.
 
 ## 10. When not to (and what is never optional)
@@ -196,7 +194,7 @@ So this skill scales the *amount* of structure and never the *direction*:
 | A port for a dependency with no fake or second implementation | Drizzle and SDKs only in infrastructure |
 | Ring folders instead of ring files | Adapters built only by the composition root |
 | A unit of work for a single-statement write | Rows never leave repositories; routes declare responses |
-| Separate domain types when the contract type already fits | Secrets only through `SecretsProvider` |
+| Separate domain types when the contract type already fits | Secrets read outside the core |
 
 ## 11. Glossary
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Contract parity check: `@devdigest/shared` exists twice (server/src/vendor/shared is
- * canonical, client/src/vendor/shared is the client copy). A contract change must land in
- * both. This script compares the two trees line by line (order-insensitive per file) and
- * fails on drift that is not recorded in server/.shared-parity-known.json.
+ * Contract parity check for repositories that keep two copies of their shared contracts, named in
+ * `contracts` of .claude/onion-architecture.json (the first one is canonical). A contract change
+ * must land in both. This script compares the two trees line by line (order-insensitive per file)
+ * and fails on drift that is not recorded in <backend>/.shared-parity-known.json.
  *
  * Adding the same lines to both copies never fails, so additive changes made correctly pass
  * even while older drift is still recorded as known.
@@ -11,13 +11,18 @@
  * Usage: node check-shared-parity.mjs [--no-ignore-known] [--update-baseline]
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
-import { requireRoot } from './find-root.mjs';
+import { join, relative, sep } from 'node:path';
+import { requireConfig } from './config.mjs';
 
-const ROOT = requireRoot();
-const SERVER_COPY = join(ROOT, 'server/src/vendor/shared');
-const CLIENT_COPY = join(ROOT, 'client/src/vendor/shared');
-const BASELINE = join(ROOT, 'server/.shared-parity-known.json');
+const { root: ROOT, backendDir: BACKEND, contracts } = requireConfig();
+if (contracts.length === 0) {
+  console.log('✔ this repository declares no contract copies');
+  process.exit(0);
+}
+const [CANONICAL, MIRROR] = contracts;
+const SERVER_COPY = join(ROOT, CANONICAL);
+const CLIENT_COPY = join(ROOT, MIRROR);
+const BASELINE = join(BACKEND, '.shared-parity-known.json');
 
 const args = new Set(process.argv.slice(2));
 const ignoreKnown = !args.has('--no-ignore-known');
@@ -99,13 +104,13 @@ for (const [file, d] of Object.entries(drift)) {
     continue;
   }
   failures += 1;
-  console.log(`  error shared-contract-parity: vendor/shared/${file}`);
-  for (const l of newServer.slice(0, 8)) console.log(`    only in server copy: ${l.trim()}`);
-  for (const l of newClient.slice(0, 8)) console.log(`    only in client copy: ${l.trim()}`);
+  console.log(`  error shared-contract-parity: ${file}`);
+  for (const l of newServer.slice(0, 8)) console.log(`    only in ${CANONICAL}: ${l.trim()}`);
+  for (const l of newClient.slice(0, 8)) console.log(`    only in ${MIRROR}: ${l.trim()}`);
   const more = newServer.length + newClient.length - Math.min(newServer.length, 8) - Math.min(newClient.length, 8);
   if (more > 0) console.log(`    … ${more} more line(s)`);
   console.log(
-    '    Change both copies of @devdigest/shared (server/src/vendor/shared is canonical, then mirror it to client/src/vendor/shared).\n',
+    `    Change both copies: ${CANONICAL} is canonical, then mirror it to ${MIRROR}.\n`,
   );
 }
 const summary = failures === 0 ? '✔ shared contract copies are in sync' : `✘ ${failures} file(s) drifted`;

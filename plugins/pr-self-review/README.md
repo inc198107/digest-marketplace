@@ -26,6 +26,25 @@ affect commands you run in your own terminal.
 To use it elsewhere, add `.claude/pr-self-review.json` with your own lanes and checks. The format and the
 rules are in the [README of the `pr-self-review` skill](skills/pr-self-review/README.md).
 
+## DevDigest settings
+
+The `onion-boundaries` check of a DevDigest checkout needs `.claude/onion-architecture.json`. Without the file
+the check is skipped. Its content for DevDigest:
+
+```json
+{
+  "backend": "server",
+  "scan": ["src", "../reviewer-core/src", "../reviewer-core/test"],
+  "core": ["../reviewer-core/src"],
+  "coreAdapters": "../reviewer-core/src/llm",
+  "contracts": ["server/src/vendor/shared", "client/src/vendor/shared"]
+}
+```
+
 ## Tests
 
 `node --test tests/*.test.mjs` (needs git and Node 22 or later).
+
+## Versions
+
+See [CHANGELOG.md](CHANGELOG.md) and [COMPATIBILITY.md](COMPATIBILITY.md).

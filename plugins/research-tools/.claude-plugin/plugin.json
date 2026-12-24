@@ -1,0 +1,16 @@
+{
+  "name": "research-tools",
+  "version": "1.0.0",
+  "description": "A read-only researcher agent that answers one question from the repository or the web, with a source for every finding.",
+  "author": {
+    "name": "D.Belchenko"
+  },
+  "homepage": "https://github.com/inc198107/digest-marketplace/tree/main/plugins/research-tools",
+  "repository": "https://github.com/inc198107/digest-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "agents",
+    "read-only"
+  ]
+}

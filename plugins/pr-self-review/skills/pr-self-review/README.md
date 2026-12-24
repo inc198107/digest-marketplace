@@ -112,6 +112,10 @@ Every change bumps the version and adds a changelog entry.
 
 ## Changelog
 
+### 1.2.1 — 2026-12-24
+
+- The `onion-boundaries` check needs `.claude/onion-architecture.json` and is skipped without it.
+
 ### 1.2.0 — 2026-12-23
 
 - Moved into a plugin. Lanes name the plugin that ships their skill (`skillRef`).

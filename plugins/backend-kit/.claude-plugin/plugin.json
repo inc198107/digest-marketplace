@@ -1,7 +1,7 @@
 {
   "name": "backend-kit",
-  "version": "0.1.0",
-  "description": "Fastify, Drizzle ORM and PostgreSQL skills, plus the DevDigest onion architecture rules with a boundary checker and a post-edit hook.",
+  "version": "1.0.0",
+  "description": "Fastify, Drizzle ORM and PostgreSQL skills, plus onion architecture rules with an opt-in boundary checker, a module scaffold and a post-edit hook.",
   "author": {
     "name": "D.Belchenko"
   },
@@ -12,7 +12,6 @@
     "fastify",
     "drizzle",
     "postgresql",
-    "onion-architecture",
-    "devdigest"
+    "onion-architecture"
   ]
 }

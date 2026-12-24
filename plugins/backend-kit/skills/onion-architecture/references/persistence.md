@@ -1,4 +1,4 @@
-# Persistence: Drizzle 0.38, Postgres 16 and pgvector
+# Persistence: Drizzle, Postgres and pgvector
 
 Repositories are **driven adapters**: they implement a port declared by the core and are the only
 code that knows Drizzle, SQL and table shapes.
@@ -13,7 +13,7 @@ code that knows Drizzle, SQL and table shapes.
 - [6. Schema, migrations, relational queries](#6-schema-migrations-relational-queries)
 - [7. pgvector and raw SQL](#7-pgvector-and-raw-sql)
 - [8. Cross-module data](#8-cross-module-data)
-- [9. Known debt and how to pay it](#9-known-debt-and-how-to-pay-it)
+- [9. Paying old debt](#9-paying-old-debt)
 
 ## 1. What a repository is here
 
@@ -49,7 +49,7 @@ export class AgentsRepository implements AgentsStore {
 }
 ```
 
-`DbExecutor` (`server/src/db/client.ts`) is `Db | DbTransaction`, so the same repository class
+`DbExecutor` is `Db | DbTransaction`, so the same repository class
 runs on the shared client or inside a transaction.
 
 ## 3. Rows stay inside: mapping
@@ -106,23 +106,21 @@ Rules:
   before (and pass the result in) or after (and make it idempotent).
 - The fake unit of work in tests is one line: `{ run: (work) => work(fakeStore) }`.
 - Alternative seen in the wild (Sentry, "Atomic Repositories"): an opaque `ITransaction` passed to
-  repository methods (`tx ?? db`). It works too; this codebase uses the store-factory form above
-  because no Drizzle type has to appear in a port.
+  repository methods (`tx ?? db`). It works too; the store-factory form above keeps every
+  Drizzle type out of the ports.
 
 ## 5. Workspace scoping
 
 - Every method that reads or writes tenant data takes `workspaceId` and puts it in the `where`.
 - Child rows reached by a parent id (`agent_versions` by `agentId`) are safe only after the use
   case verified the parent belongs to the workspace (`listVersions` checks `store.get` first).
-- `src/db/schema.ts` mentions a "base-repository guard"; it doesn't exist. Scoping is manual, so
-  review it.
+- Unless the repository has row-level security, scoping is manual, so review it.
 
 ## 6. Schema, migrations, relational queries
 
-- Tables live in `src/db/schema/<area>.ts`, exported through `src/db/schema.ts` (the drizzle-kit
-  entry). After editing: `pnpm db:generate`, review the SQL, `pnpm db:migrate`. Never edit applied
-  migrations. Table and index design: `postgresql-table-design`.
-- **Version trap:** the Drizzle site documents v1. On 0.38 relational queries use `relations()`
+- Tables live in the Drizzle schema (the drizzle-kit entry). After editing: generate the migration,
+  review the SQL, apply it. Never edit applied migrations. Table and index design: `postgresql-table-design`.
+- **Version trap:** the Drizzle site documents v1. On 0.x relational queries use `relations()`
   from `drizzle-orm` and `drizzle(client, { schema })`; v1's `defineRelations` and RQB v2 don't
   exist here. "RQBv1 has been removed" in v1, so keeping every query in repositories also keeps
   the eventual upgrade inside one ring.
@@ -134,29 +132,28 @@ Rules:
 - `vector('embedding', { dimensions })` columns, HNSW indexes with `vector_cosine_ops`, and
   `cosineDistance(...)` ordering stay inside the repository; the port exposes something like
   `similar(workspaceId, embedding, k): Promise<Chunk[]>`.
-- `CREATE EXTENSION vector` belongs to migrations (`db/migrate.ts` already creates it).
+- `CREATE EXTENSION vector` belongs to migrations.
 - Raw `sql\`…\`` / `db.execute` is fine inside a repository; bind values with the template, never
   string-concatenate.
 
 ## 8. Cross-module data
 
 - A module's repository queries only the tables that module owns. To use another module's data,
-  depend on that module's facade through the container (`container.repoIntel`), or add a narrow
+  depend on that module's facade through the container, or add a narrow
   read port to *your* `ports.ts` and implement it with the other module's facade.
-- The owner has no facade yet (e.g. `pulls`): add the read method to the owner's repository (its
+- The owner has no facade yet: add the read method to the owner's repository (its
   home for new queries), expose that repository through a container getter, and let it satisfy
   your port structurally (`PullTextSource.get(ws, prId)` ← `PullsRepository.getText`).
 - Shared row shapes for cross-cutting reads live in `src/db/rows.ts` so nobody imports another
   module's repository just for a type.
 
-## 9. Known debt and how to pay it
+## 9. Paying old debt
 
-| Debt | Where | Recipe |
-|---|---|---|
-| SQL inline in routes | `pulls/routes.ts`, `polling/routes.ts`, `settings/routes.ts`, `workspace/routes.ts` | Move each query into the module's `repository.ts` behind a port method; the route calls a use case. Do it per endpoint you touch. |
-| Multi-writes without a transaction | `pulls/routes.ts:196-230`, `reviews/repository/run.repo.ts:103-110`, `repo-intel/repository.ts` + `pipeline/full.ts`, `settings/routes.ts:52-60` | Add a module unit of work (§4) and move the writes into one `uow.run`. |
-| Row types above repositories | `reviews/{service,run-executor,diff-loader,helpers}.ts`, `repos/helpers.ts` | Map in the repository and change signatures to contract shapes, one call site at a time. |
-| Repositories reading other modules' tables | `reviews/repository/pull.repo.ts`, `run.repo.ts`, `pulls/repository.ts`, `repo-intel/repository.ts` | Ask the owning module through a facade port. |
-| Row-level agents API used by reviews | `AgentsRepository.getById/listEnabled` | Give reviews an agents facade returning `Agent` contracts, then drop the row methods. |
+Do it per endpoint you touch, not as a rewrite.
 
-Full registry: [devdigest-map.md](devdigest-map.md).
+| Debt | Recipe |
+|---|---|
+| SQL inline in routes | Move each query into the module's `repository.ts` behind a port method; the route calls a use case. |
+| Multi-writes without a transaction | Add a module unit of work (§4) and move the writes into one `uow.run`. |
+| Row types above repositories | Map in the repository and change signatures to contract shapes, one call site at a time. |
+| Repositories reading other modules' tables | Ask the owning module through a facade port. |

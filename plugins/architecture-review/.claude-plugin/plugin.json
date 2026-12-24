@@ -1,0 +1,26 @@
+{
+  "name": "architecture-review",
+  "version": "1.0.0",
+  "description": "A read-only agent that audits a change against the architecture rules the repository itself has documented.",
+  "author": {
+    "name": "D.Belchenko"
+  },
+  "homepage": "https://github.com/inc198107/digest-marketplace/tree/main/plugins/architecture-review",
+  "repository": "https://github.com/inc198107/digest-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "architecture",
+    "code-review",
+    "agents"
+  ],
+  "dependencies": [
+    {
+      "name": "backend-kit",
+      "version": "^1.0.0"
+    },
+    {
+      "name": "frontend-kit",
+      "version": "^1.0.0"
+    }
+  ]
+}

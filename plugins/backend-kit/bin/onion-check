@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Onion architecture checks for the DevDigest repository the current folder belongs to.
+# Onion architecture checks for a repository with .claude/onion-architecture.json.
 #   onion-check                                      new violations only
 #   onion-check --all                                also list known debt
 #   onion-check --update-baseline conventions|parity rewrite one baseline (needs the user's agreement)
 set -eu
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../skills/onion-architecture/scripts" && pwd)"
 case "${1:-}" in
-  "" | --all) exec bash "$SCRIPTS/check-boundaries.sh" "$@" ;;
+  "" | --all) exec node "$SCRIPTS/run-checks.mjs" "$@" ;;
   --update-baseline)
     case "${2:-}" in
       conventions) exec node "$SCRIPTS/check-conventions.mjs" --update-baseline ;;
