@@ -1,0 +1,4 @@
+dist/
+dist-ssr/
+src/generated/
+public/search-data.*.json
