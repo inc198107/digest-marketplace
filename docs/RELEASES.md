@@ -92,7 +92,10 @@ Users of the stable channel return to 1.0.0 with the normal update commands.
 A single user can also leave the main channel:
 
 ```sh
-claude plugin uninstall sdd-engineering@digest-marketplace
+claude plugin uninstall sdd-engineering@digest-marketplace --prune
 claude plugin marketplace add https://github.com/inc198107/digest-marketplace.git#stable
 claude plugin install sdd-engineering@digest-marketplace-stable
 ```
+
+`--prune` also removes the dependencies that no other plugin needs. Without it they stay installed next to the same
+plugins from the stable channel.
