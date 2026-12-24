@@ -1,0 +1,108 @@
+{
+  "name": "digest-marketplace-stable",
+  "description": "Stable channel of digest-marketplace: every plugin is pinned to a release.",
+  "owner": {
+    "name": "D.Belchenko"
+  },
+  "plugins": [
+    {
+      "name": "frontend-kit",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/inc198107/digest-marketplace.git",
+        "path": "plugins/frontend-kit",
+        "ref": "frontend-kit--v1.0.0",
+        "sha": "aff817c48a21cff41c04ee4f54c9a2a0180cbbdb"
+      },
+      "description": "React and Next.js skills: where frontend code lives, React best practices, and React Testing Library with Vitest.",
+      "category": "development"
+    },
+    {
+      "name": "ts-quality",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/inc198107/digest-marketplace.git",
+        "path": "plugins/ts-quality",
+        "ref": "ts-quality--v1.0.0",
+        "sha": "aff817c48a21cff41c04ee4f54c9a2a0180cbbdb"
+      },
+      "description": "TypeScript quality skills: type-level TypeScript, Zod validation, hermetic unit tests with Vitest, and OWASP-based web security review.",
+      "category": "development"
+    },
+    {
+      "name": "backend-kit",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/inc198107/digest-marketplace.git",
+        "path": "plugins/backend-kit",
+        "ref": "backend-kit--v1.0.0",
+        "sha": "aff817c48a21cff41c04ee4f54c9a2a0180cbbdb"
+      },
+      "description": "Fastify, Drizzle ORM and PostgreSQL skills, plus onion architecture rules with an opt-in boundary checker, a module scaffold and a post-edit hook.",
+      "category": "development"
+    },
+    {
+      "name": "research-tools",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/inc198107/digest-marketplace.git",
+        "path": "plugins/research-tools",
+        "ref": "research-tools--v1.0.0",
+        "sha": "aff817c48a21cff41c04ee4f54c9a2a0180cbbdb"
+      },
+      "description": "A read-only researcher agent that answers one question from the repository or the web, with a source for every finding.",
+      "category": "research"
+    },
+    {
+      "name": "architecture-review",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/inc198107/digest-marketplace.git",
+        "path": "plugins/architecture-review",
+        "ref": "architecture-review--v1.0.0",
+        "sha": "aff817c48a21cff41c04ee4f54c9a2a0180cbbdb"
+      },
+      "description": "A read-only agent that audits a change against the architecture rules the repository itself has documented.",
+      "category": "review"
+    },
+    {
+      "name": "sdd-engineering",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/inc198107/digest-marketplace.git",
+        "path": "plugins/sdd-engineering",
+        "ref": "sdd-engineering--v1.0.0",
+        "sha": "aff817c48a21cff41c04ee4f54c9a2a0180cbbdb"
+      },
+      "description": "Spec-driven development for any repository: agents for spec, plan, implementation, verification, tests and docs, plus skills to run a plan and review the run.",
+      "category": "workflow"
+    },
+    {
+      "name": "pr-self-review",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/inc198107/digest-marketplace.git",
+        "path": "plugins/pr-self-review",
+        "ref": "pr-self-review--v1.0.0",
+        "sha": "aff817c48a21cff41c04ee4f54c9a2a0180cbbdb"
+      },
+      "description": "Reviews every local change of a DevDigest branch before a pull request, and blocks opening, merging or pushing while a critical finding is open.",
+      "category": "review"
+    },
+    {
+      "name": "devdigest-mcp",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/inc198107/digest-marketplace.git",
+        "path": "plugins/devdigest-mcp",
+        "ref": "devdigest-mcp--v1.0.0",
+        "sha": "aff817c48a21cff41c04ee4f54c9a2a0180cbbdb"
+      },
+      "description": "MCP server for a locally running DevDigest: list review agents, run one on a pull request, and read findings, conventions and blast radius.",
+      "category": "integration"
+    }
+  ],
+  "renames": {
+    "sdd-workflow": "sdd-engineering"
+  }
+}
