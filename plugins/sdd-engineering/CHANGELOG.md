@@ -3,6 +3,16 @@
 All notable changes to `sdd-engineering`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions follow [SemVer](https://semver.org).
 
+## 1.1.0 - 2026-12-24
+
+### Added
+
+- `spec-creator` does not finish a spec while a mandatory requirement has no acceptance criterion. It writes no file,
+  asks how to make the requirement measurable and ends with the existing status `AWAITING-ANSWERS`. An instruction of
+  the calling session to assume an answer does not lift the rule, only a decision of the user does.
+- A report with open questions tells the calling session to show them to the user and not to answer them itself.
+- A finished spec comes with a list that maps every mandatory requirement to its criteria.
+
 ## 1.0.1 - 2026-12-24
 
 ### Changed
