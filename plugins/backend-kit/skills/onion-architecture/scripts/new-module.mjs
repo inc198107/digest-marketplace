@@ -1,22 +1,27 @@
 #!/usr/bin/env node
 /**
- * Scaffold a server module laid out by Onion rings (onion-architecture skill §7).
+ * Scaffold a backend module laid out by Onion rings (onion-architecture skill §7). It assumes the
+ * conventions listed in the skill's references/enforcement.md §8; adapt the output where the
+ * repository differs.
  *
  *   onion-new-module <module-name> [--entity <Name>]
  *   e.g. onion-new-module labels                 → entity "Label"
  *
- * Writes server/src/modules/<name>/{domain,ports,service,repository,schemas,routes}.ts and
- * server/test/<name>-{domain,service}.test.ts. Domain, ports, service and their tests work on
+ * Writes <modules>/<name>/{domain,ports,service,repository,schemas,routes}.ts and
+ * <tests>/<name>-{domain,service}.test.ts, with the folders of .claude/onion-architecture.json. Domain, ports, service and their tests work on
  * their own; persistence is marked `TODO(scaffold)` until the table exists, and routes.ts
  * type-checks once the container getters exist. Nothing is registered: the script prints the
  * wiring steps (contract, table, container, registry).
  * Refuses to overwrite an existing module.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
-import { requireRoot } from './find-root.mjs';
+import { dirname, join, relative } from 'node:path';
+import { requireConfig } from './config.mjs';
 
-const ROOT = requireRoot();
+const { root: ROOT, backendDir: BACKEND, modules: MODULES, tests } = requireConfig();
+const TESTS = tests[0] ?? 'test';
+/** Import path from the generated tests to the generated module. */
+const FROM_TESTS = relative(join(BACKEND, TESTS), join(BACKEND, MODULES)).replace(/\\/g, '/').replace(/^(?!\.)/, './');
 const argv = process.argv.slice(2);
 const name = argv.find((a) => !a.startsWith('--'));
 const entityFlag = argv.indexOf('--entity');
@@ -47,19 +52,19 @@ if (!Entity || !/^[A-Z][A-Za-z0-9]*$/.test(Entity)) {
 const Module = pascal(name);
 const mod = camel(Module);
 const entity = camel(Entity);
-const dir = join(ROOT, 'server/src/modules', name);
+const dir = join(BACKEND, MODULES, name);
 if (existsSync(dir)) {
-  console.error(`server/src/modules/${name} already exists; refusing to overwrite.`);
+  console.error(`${relative(ROOT, dir).replace(/\\/g, '/')} already exists; refusing to overwrite.`);
   process.exit(1);
 }
 
 const files = {
-  [`src/modules/${name}/domain.ts`]: `import { z } from 'zod';
+  [`${MODULES}/${name}/domain.ts`]: `import { z } from 'zod';
 
 /**
  * ${Module} domain (domain ring): the entity contract, pure rules, no I/O, no clock.
  * TODO(scaffold): once the client reads ${Entity}, move ${Entity} and New${Entity} into
- * @devdigest/shared (both copies: server/src/vendor/shared and client/src/vendor/shared).
+ * the shared contracts (every copy, if the repository keeps several).
  */
 
 export const ${Entity} = z.object({
@@ -86,7 +91,7 @@ export function normalize${Entity}Name(raw: string): string | null {
   return name.length > 0 ? name : null;
 }
 `,
-  [`src/modules/${name}/ports.ts`]: `import type { ${Entity}, New${Entity} } from './domain.js';
+  [`${MODULES}/${name}/ports.ts`]: `import type { ${Entity}, New${Entity} } from './domain.js';
 
 /**
  * Ports of the ${name} use cases (application ring), in contract vocabulary.
@@ -117,7 +122,7 @@ export interface ${Module}UnitOfWork {
   run<T>(work: (store: ${Entity}Store) => Promise<T>): Promise<T>;
 }
 `,
-  [`src/modules/${name}/service.ts`]: `import { ValidationError } from '../../platform/errors.js';
+  [`${MODULES}/${name}/service.ts`]: `import { ValidationError } from '../../platform/errors.js';
 import { normalize${Entity}Name, type ${Entity}, type New${Entity} } from './domain.js';
 import type { ${Module}UnitOfWork, ${Entity}Store } from './ports.js';
 
@@ -154,14 +159,14 @@ export class ${Module}Service {
   }
 }
 `,
-  [`src/modules/${name}/schemas.ts`]: `import { z } from 'zod';
+  [`${MODULES}/${name}/schemas.ts`]: `import { z } from 'zod';
 import { ${Entity} } from './domain.js';
 
 /** Route-only Zod schemas of the ${name} module (http ring): params and response wrappers. */
 
 export const ${Entity}List = z.array(${Entity});
 `,
-  [`src/modules/${name}/repository.ts`]: `import type { Db, DbExecutor } from '../../db/client.js';
+  [`${MODULES}/${name}/repository.ts`]: `import type { Db, DbExecutor } from '../../db/client.js';
 import type { ${Entity}, New${Entity} } from './domain.js';
 import type { ${Module}UnitOfWork, ${Entity}Store } from './ports.js';
 
@@ -180,7 +185,7 @@ export class ${Module}Repository implements ${Entity}Store {
    * @returns Every ${entity} in the workspace.
    */
   async list(workspaceId: string): Promise<${Entity}[]> {
-    // TODO(scaffold): add the table in src/db/schema/, run \`pnpm db:generate\`, then:
+    // TODO(scaffold): add the table, generate the migration, then:
     // const rows = await this.db.select().from(t.${mod}).where(eq(t.${mod}.workspaceId, workspaceId));
     // return rows.map(to${Entity});
     void this.db;
@@ -217,7 +222,7 @@ export class Drizzle${Module}UnitOfWork implements ${Module}UnitOfWork {
   }
 }
 `,
-  [`src/modules/${name}/routes.ts`]: `import type { FastifyInstance } from 'fastify';
+  [`${MODULES}/${name}/routes.ts`]: `import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { getContext } from '../_shared/context.js';
 import { ${Entity}, New${Entity} } from './domain.js';
@@ -257,8 +262,8 @@ export default async function ${mod}Routes(appBase: FastifyInstance): Promise<vo
   );
 }
 `,
-  [`test/${name}-domain.test.ts`]: `import { describe, it, expect } from 'vitest';
-import { MAX_${Entity.toUpperCase()}_NAME, normalize${Entity}Name } from '../src/modules/${name}/domain.js';
+  [`${TESTS}/${name}-domain.test.ts`]: `import { describe, it, expect } from 'vitest';
+import { MAX_${Entity.toUpperCase()}_NAME, normalize${Entity}Name } from '${FROM_TESTS}/${name}/domain.js';
 
 /** Pure ${name} rules: plain values in and out, no database. */
 describe('normalize${Entity}Name', () => {
@@ -275,10 +280,10 @@ describe('normalize${Entity}Name', () => {
   });
 });
 `,
-  [`test/${name}-service.test.ts`]: `import { describe, it, expect } from 'vitest';
-import { ${Module}Service } from '../src/modules/${name}/service.js';
-import type { ${Module}UnitOfWork, ${Entity}Store } from '../src/modules/${name}/ports.js';
-import type { ${Entity}, New${Entity} } from '../src/modules/${name}/domain.js';
+  [`${TESTS}/${name}-service.test.ts`]: `import { describe, it, expect } from 'vitest';
+import { ${Module}Service } from '${FROM_TESTS}/${name}/service.js';
+import type { ${Module}UnitOfWork, ${Entity}Store } from '${FROM_TESTS}/${name}/ports.js';
+import type { ${Entity}, New${Entity} } from '${FROM_TESTS}/${name}/domain.js';
 
 /** ${Module} use cases against in-memory fakes of their own ports (no DB, no Container). */
 class Fake${Entity}Store implements ${Entity}Store {
@@ -321,26 +326,25 @@ describe('${Module}Service', () => {
 };
 
 for (const [rel, content] of Object.entries(files)) {
-  const abs = join(ROOT, 'server', rel);
+  const abs = join(BACKEND, rel);
   mkdirSync(dirname(abs), { recursive: true });
   writeFileSync(abs, content);
-  console.log(`created server/${rel}`);
+  console.log(`created ${relative(ROOT, abs).replace(/\\/g, '/')}`);
 }
 
 console.log(`
 Next steps (the module is NOT registered yet):
-  1. Contract: when the client reads ${Entity}, move it from domain.ts into @devdigest/shared
-     (server/src/vendor/shared AND client/src/vendor/shared).
-  2. Table: add src/db/schema/${name}.ts (+ export it from src/db/schema.ts), run \`pnpm db:generate\`,
-     then replace the TODO(scaffold) bodies in repository.ts with Drizzle queries + row mapping.
-  3. Composition root, src/platform/container.ts:
-       import { ${Module}Repository, Drizzle${Module}UnitOfWork } from '../modules/${name}/repository.js';
+  1. Contract: when the client reads ${Entity}, move it from domain.ts into the shared contracts
+     (every copy, if the repository keeps several).
+  2. Table: add it to the Drizzle schema and generate the migration, then replace the TODO(scaffold) bodies in repository.ts with Drizzle queries + row mapping.
+  3. Composition root (the file that builds the container):
+       import { ${Module}Repository, Drizzle${Module}UnitOfWork } from the module's repository.js;
        get ${mod}Repo(): ${Module}Repository { return (this._${mod}Repo ??= new ${Module}Repository(this.db)); }
        get ${mod}Uow(): Drizzle${Module}UnitOfWork { return (this._${mod}Uow ??= new Drizzle${Module}UnitOfWork(this.db)); }
-  4. Registry, src/modules/index.ts: add the ${mod}Routes plugin.
+  4. Module registry: add the ${mod}Routes plugin.
   5. Keep the unit of work only if an operation writes more than once; for single-statement
      writes delete ${Module}UnitOfWork and call the store directly (SKILL.md §9).
-  6. Add a *.it.test.ts for the repository and routes (test/helpers/pg.ts), then run:
+  6. Add an integration test for the repository and routes against a real database, then run:
        onion-check
   Typecheck fails until step 3 adds container.${mod}Repo / container.${mod}Uow.
 `);

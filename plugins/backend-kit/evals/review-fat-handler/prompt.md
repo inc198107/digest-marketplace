@@ -5,7 +5,7 @@ timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-We're adding an `orders` module to a Fastify 5 + Drizzle + Zod 3 backend (same stack and layout as server/ in this repo). A teammate opened a PR with this handler. Review it from an architecture point of view and tell me how it should be structured instead. Keep the scope to this endpoint.
+We're adding an `orders` module to a Fastify 5 + Drizzle + Zod 3 backend (feature modules in `src/modules/`, a container in `src/platform/container.ts`). A teammate opened a PR with this handler. Review it from an architecture point of view and tell me how it should be structured instead. Keep the scope to this endpoint.
 
 ```ts
 // src/modules/orders/routes.ts

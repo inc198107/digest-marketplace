@@ -12,7 +12,6 @@ HTTP. Nothing below them knows that HTTP exists.
 - [5. Errors](#5-errors)
 - [6. Decorators and hooks](#6-decorators-and-hooks)
 - [7. Job handlers and SSE are driving adapters too](#7-job-handlers-and-sse-are-driving-adapters-too)
-- [8. Legacy routes](#8-legacy-routes)
 
 ## 1. Shape of a routes plugin
 
@@ -20,7 +19,7 @@ HTTP. Nothing below them knows that HTTP exists.
 // src/modules/labels/routes.ts — http ring
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { CreateLabelInput, Label, LabelList } from '@devdigest/shared';
+import { CreateLabelInput, Label, LabelList } from '../../contracts/labels.js';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { LabelsService } from './service.js';
@@ -36,7 +35,7 @@ export default async function labelsRoutes(appBase: FastifyInstance): Promise<vo
   const labels = new LabelsService({
     store: container.labelsRepo,
     uow: container.labelsUow,
-    llm: () => container.llm('openrouter'),
+    llm: () => container.llm(),
   });
 
   app.get('/labels', { schema: { response: { 200: LabelList } } }, async (req) => {
@@ -66,8 +65,7 @@ records, Drizzle calls and calls to external systems don't belong here.
   their descendant contexts" (Fastify Encapsulation). Each module's routes plugin is a plain
   async function registered by the static registry in `src/modules/index.ts`; don't wrap module
   plugins in `fastify-plugin`, which would leak their hooks and decorators to siblings.
-- `@fastify/autoload` is installed but intentionally unused: the registry is explicit, so adding
-  a module is one line in `modules/index.ts`.
+- Prefer an explicit registry to `@fastify/autoload`: adding a module is one visible line.
 - Type providers "don't propagate globally": call `appBase.withTypeProvider<ZodTypeProvider>()`
   inside every plugin, or handler types fall back to `unknown`.
 - Shared infrastructure (CORS, helmet, rate limit, SSE plugin) is registered once in `app.ts`
@@ -76,17 +74,15 @@ records, Drizzle calls and calls to external systems don't belong here.
 
 ## 3. Schemas: params, body, querystring and response
 
-- **Contracts first.** Shapes the client reads (bodies, responses) are Zod schemas in
-  `@devdigest/shared` and change in **both** copies (`server/src/vendor/shared`,
-  `client/src/vendor/shared`). Route-only plumbing such as `IdParams` lives in
+- **Contracts first.** Shapes the client reads (bodies, responses) are Zod schemas in the shared
+  contracts. If the repository keeps several copies, change every copy. Route-only plumbing such as `IdParams` lives in
   `modules/_shared/schemas.ts` or the module's `schemas.ts`.
-- **Version trap.** The project runs Zod 3 with `fastify-type-provider-zod` 4.x (turkerdev):
-  versions ≤ 4.x support Zod 3, 5.x–6.x need Zod 4, and the Fastify-org fork
-  `@fastify/type-provider-zod` "only works with Zod v4.2 or later". Don't "upgrade" to it
-  without upgrading Zod.
+- **Version trap.** `fastify-type-provider-zod` (turkerdev) follows the Zod major: versions ≤ 4.x support Zod 3, 5.x–6.x need Zod 4, and the Fastify-org fork
+  `@fastify/type-provider-zod` "only works with Zod v4.2 or later". Check the installed Zod
+  before you pick one.
 - `app.ts` sets `setValidatorCompiler(validatorCompiler)` and
-  `setSerializerCompiler(serializerCompiler)` once. With a schema declared, invalid input becomes
-  422 before the handler runs; don't re-parse `req.body` by hand (`Schema.parse(req.body)` in a
+  `setSerializerCompiler(serializerCompiler)` once. With a schema declared, invalid input is
+  rejected before the handler runs; don't re-parse `req.body` by hand (`Schema.parse(req.body)` in a
   handler is a legacy pattern).
 - **Always declare `response`.** A response schema serializes faster and "prevents accidental
   disclosure of sensitive information" (Fastify docs): fields not in the schema are dropped, so a
@@ -98,8 +94,8 @@ records, Drizzle calls and calls to external systems don't belong here.
 
 ## 4. Request context and workspace scoping
 
-- Every handler calls `getContext(container, req)` (`modules/_shared/context.ts`) and passes
-  `workspaceId` (and `userId` when needed) to the use case as plain values.
+- In a multi-tenant app every handler resolves the request context and passes `workspaceId` (and
+  `userId` when needed) to the use case as plain values.
 - The use case passes `workspaceId` to every repository call; the repository puts it in every
   `where`. Lookups by id alone (`getRunTrace(runId)`) are a cross-workspace read waiting to happen.
 - Never pass `req`, `reply`, headers or the Fastify logger into the core. If the core needs a
@@ -108,19 +104,18 @@ records, Drizzle calls and calls to external systems don't belong here.
 ## 5. Errors
 
 - Domain functions return decisions (`{ ok: false, reason }`) or throw plain domain errors; use
-  cases throw `AppError` subclasses from `platform/errors.ts`: `NotFoundError` (404),
+  cases throw typed application errors, for example `NotFoundError` (404),
   `ValidationError` (422), `ConfigError` (500), `ExternalServiceError` (502).
 - One central `setErrorHandler` in `app.ts` builds the envelope `{ error: { code, message,
-  details? } }`. It also maps Zod type-provider errors to 422 and matches `ZodError` by shape,
-  because two Zod instances exist (shared vs api). Handlers don't `try/catch` to format errors.
+  details? } }`. It also maps schema validation errors. Match `ZodError` by shape if the
+  repository can load two Zod instances. Handlers don't `try/catch` to format errors.
 - Don't `reply.code(404).send(...)` for a business outcome: throw `NotFoundError`. Route-level
   `reply.code()` is for success statuses (201, 202, 204).
 - Child-scope error handlers take precedence over the root one ("Error handlers are fully
   encapsulated"); avoid them unless a module truly needs a different envelope.
-- Known debt: `AppError` carries `statusCode`, so the application ring knows HTTP numbers. Keep
-  using this taxonomy (one beats two): when a new kind of outcome appears, add a subclass in
-  `platform/errors.ts` (e.g. `ConflictError`, code `conflict`, 409) and throw it from the use case.
-  That file is the only place a status code is attached; don't add HTTP knowledge anywhere else.
+- Keep one error taxonomy. When a new kind of outcome appears, add one error class (e.g.
+  `ConflictError`, code `conflict`, 409) and throw it from the use case. Attach the status code in
+  one place only: the error handler's table, or the error class if the repository already does that.
 
 ## 6. Decorators and hooks
 
@@ -131,23 +126,12 @@ records, Drizzle calls and calls to external systems don't belong here.
   error — set per-request values in an `onRequest` hook instead.
 - `onClose` is "the safe place for plugins to release resources such as database connection
   pools"; the DB handle is closed there by the root.
-- Auth/tenancy is resolved per handler through `getContext`, not through hooks, in this codebase.
+- Resolve auth and tenancy the same way everywhere: per handler or in a hook, not both.
 
 ## 7. Job handlers and SSE are driving adapters too
 
-- **JobRunner** (`platform/jobs.ts`) handlers are registered inside the module's routes plugin
-  (like `RepoService.registerCloneJobHandler()`), next to the routes that enqueue them. A handler
-  parses its payload (Zod), calls one use-case method and returns; retry/timeout policy belongs to
-  JobRunner. Remember `withTimeout` does not cancel work (see `server/INSIGHTS.md`): pass an
-  `AbortSignal` if the work must stop.
-- **SSE** is an HTTP concern: the route turns a RunBus subscription into an async generator for
-  `reply.sse()`. The use case doesn't import `runBus`; it reports progress through an injected
-  callback (the `onEvent` pattern of `reviewPullRequest`), and the composition side connects that
-  callback to RunBus.
-
-## 8. Legacy routes
-
-`modules/pulls/routes.ts`, `polling/routes.ts`, `settings/routes.ts` and `workspace/routes.ts`
-keep Drizzle queries inline (`server/CLAUDE.md` marks pulls and polling as legacy). They are in
-the dependency-cruiser baseline. Don't copy them; when you change one, put new queries in the
-module's repository and new rules in `domain.ts`. Full list: [devdigest-map.md](devdigest-map.md).
+- **Job handlers** are registered next to the routes that enqueue them. A handler parses its payload
+  (Zod), calls one use-case method and returns; retry and timeout policy belongs to the job runner.
+- **SSE** is an HTTP concern: the route turns a subscription into an async generator. The use case
+  doesn't import the event bus; it reports progress through an injected callback, and the
+  composition side connects that callback to the bus.

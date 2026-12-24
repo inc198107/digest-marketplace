@@ -1,6 +1,6 @@
 {
   "name": "ts-quality",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "TypeScript quality skills: type-level TypeScript, Zod validation, hermetic unit tests with Vitest, and OWASP-based web security review.",
   "author": {
     "name": "D.Belchenko"

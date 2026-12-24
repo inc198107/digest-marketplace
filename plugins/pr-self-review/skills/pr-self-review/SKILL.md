@@ -4,7 +4,7 @@ description: Self-reviews every local change of the current branch before a pull
 argument-hint: "[--base <ref>] [--incremental]"
 disable-model-invocation: true
 metadata:
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # PR self-review

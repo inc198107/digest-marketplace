@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
- * Onion Architecture convention check (ast-grep) for server/ and reviewer-core/.
+ * Onion Architecture convention check (ast-grep) for the folders named in
+ * .claude/onion-architecture.json.
  *
  * dependency-cruiser sees only imports; this script checks what imports can't show:
  *   route-declares-response   every Fastify route declares a `response` schema
- *   route-throws-errors       routes throw AppError subclasses instead of reply.code(4xx/5xx)
+ *   route-throws-errors       routes throw typed application errors instead of reply.code(4xx/5xx)
  *   core-no-ambient-io        no process.env / Date.now() / new Date() / Math.random() /
  *                             randomUUID() in domain or application code (inject them)
  *   service-takes-narrow-deps use-case constructors don't take the whole Container
- *   adapter-built-in-root     reviewer-core LLM adapters (src/llm/) are `new`ed only in the
- *                             composition root (they arrive through a barrel import)
+ *   adapter-built-in-root     adapters exported by a pure package (`coreAdapters`) are `new`ed only
+ *                             in the composition root (they arrive through a barrel import)
  *   tests-fake-own-ports      tests don't vi.mock() libraries we don't own (drizzle, openai…)
  *
- * Rings come from server/.onion-rings.cjs. Existing violations live in
- * server/.onion-conventions-known.json and are ignored; only new ones fail.
+ * Rings come from <backend>/.onion-rings.cjs. Existing violations live in
+ * <backend>/.onion-conventions-known.json and are ignored; only new ones fail.
  * Suppress one line deliberately with a comment on the line above:
  *   // onion-allow route-declares-response: SSE stream has no JSON body
  *
@@ -21,15 +22,14 @@
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, relative, resolve, sep } from 'node:path';
-import { requireRoot } from './find-root.mjs';
+import { join, relative, sep } from 'node:path';
+import { requireConfig } from './config.mjs';
 
-const ROOT = requireRoot();
-const SERVER = join(ROOT, 'server');
-const BASELINE = join(SERVER, '.onion-conventions-known.json');
-const requireFromServer = createRequire(join(SERVER, 'package.json'));
-const { parse, Lang } = requireFromServer('@ast-grep/napi');
-const rings = requireFromServer('./.onion-rings.cjs');
+const { root: ROOT, backendDir: BACKEND, scan, tests, core, coreAdapters } = requireConfig();
+const BASELINE = join(BACKEND, '.onion-conventions-known.json');
+const requireFromBackend = createRequire(join(BACKEND, 'package.json'));
+const { parse, Lang } = requireFromBackend('@ast-grep/napi');
+const rings = requireFromBackend('./.onion-rings.cjs');
 
 const args = new Set(process.argv.slice(2));
 const ignoreKnown = !args.has('--no-ignore-known');
@@ -37,35 +37,42 @@ const updateBaseline = args.has('--update-baseline');
 
 /**
  * Compile a list of path regexes into one predicate.
- * @param {string[]} patterns Regex sources relative to server/.
+ * @param {string[]} [patterns] Regex sources relative to the backend folder.
  * @returns {(rel: string) => boolean} True when a path matches any pattern.
  */
-const matcher = (patterns) => {
+const matcher = (patterns = []) => {
   const res = patterns.map((p) => new RegExp(p));
   return (rel) => res.some((re) => re.test(rel));
 };
 
+/**
+ * Predicate for files below any of the folders.
+ * @param {string[]} folders Folders relative to the backend folder.
+ * @returns {(rel: string) => boolean} True when a path is inside one of them.
+ */
+const below = (folders) => (rel) => folders.some((f) => rel.startsWith(`${f}/`));
+
 const isRoute = matcher(rings.ROUTES);
+const isCoreInfra = below(coreAdapters ? [coreAdapters] : []);
 const isCore = (() => {
-  const inner = matcher([...rings.DOMAIN, ...rings.APPLICATION, ...rings.REVIEWER_CORE]);
-  const coreInfra = matcher(rings.REVIEWER_CORE_INFRA);
-  return (rel) => inner(rel) && !coreInfra(rel);
+  const inner = matcher([...(rings.DOMAIN ?? []), ...(rings.APPLICATION ?? [])]);
+  const pure = below(core);
+  return (/** @type {string} */ rel) => (inner(rel) || pure(rel)) && !isCoreInfra(rel);
 })();
 const isApplication = matcher(rings.APPLICATION);
 const isTest = matcher(rings.TESTS);
 const isCompositionRoot = matcher(rings.COMPOSITION_ROOT);
-const isCoreInfra = matcher(rings.REVIEWER_CORE_INFRA);
 
 /**
- * Class names exported from reviewer-core's infrastructure folder (src/llm/). They reach the
- * server through the `@devdigest/reviewer-core` barrel, which dependency-cruiser cannot see
- * past, so their construction is checked here instead.
+ * Class names exported from the adapter folder of a pure package. They reach the backend through
+ * the package's barrel, which dependency-cruiser cannot see past, so their construction is
+ * checked here instead.
  * @returns {Set<string>} Adapter class names.
  */
-function reviewerCoreAdapterClasses() {
-  const dir = join(ROOT, 'reviewer-core', 'src', 'llm');
+function coreAdapterClasses() {
   const names = new Set();
-  if (!existsSync(dir)) return names;
+  const dir = coreAdapters && join(BACKEND, coreAdapters);
+  if (!dir || !existsSync(dir)) return names;
   for (const name of readdirSync(dir)) {
     if (!name.endsWith('.ts')) continue;
     const text = readFileSync(join(dir, name), 'utf8');
@@ -73,7 +80,7 @@ function reviewerCoreAdapterClasses() {
   }
   return names;
 }
-const CORE_ADAPTERS = reviewerCoreAdapterClasses();
+const CORE_ADAPTERS = coreAdapterClasses();
 
 const HTTP_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options']);
 const FASTIFY_INSTANCE = /^(app|appBase|fastify|instance|server|scoped)$/;
@@ -122,7 +129,7 @@ const RULES = [
   {
     id: 'route-throws-errors',
     message:
-      'Throw an AppError subclass (NotFoundError, ValidationError, …) and let the central error handler ' +
+      'Throw a typed application error (NotFoundError, ValidationError, …) and let the central error handler ' +
       'build the envelope; reply.code() in a route is only for success statuses (201, 202, 204).',
     applies: isRoute,
     find: (root) =>
@@ -138,7 +145,7 @@ const RULES = [
     message:
       'Domain and application code must be deterministic: inject the clock (`now: () => Date`), id ' +
       'generation and configuration through the constructor deps, or pass them as arguments. ' +
-      'Secrets come only from the SecretsProvider port.',
+      'Secrets come only through a port.',
     applies: isCore,
     find: (root) =>
       [
@@ -170,9 +177,8 @@ const RULES = [
   {
     id: 'adapter-built-in-root',
     message:
-      'reviewer-core LLM adapters (src/llm/, e.g. OpenRouterProvider) are constructed only by the ' +
-      'composition root (platform/container.ts). Depend on the LLMProvider port and receive it ' +
-      'through constructor deps.',
+      'Adapters exported by a pure package are constructed only by the composition root. Depend on ' +
+      'the port and receive the adapter through constructor deps.',
     applies: (rel) => !isCompositionRoot(rel) && !isCoreInfra(rel) && !isTest(rel),
     find: (root) =>
       root
@@ -221,17 +227,12 @@ function listTs(dir) {
 const isAllowed = (lines, line, ruleId) =>
   new RegExp(`onion-allow:?\\s+${ruleId}\\b`).test(lines[line - 2] ?? '');
 
-const files = [
-  ...listTs(join(SERVER, 'src')),
-  ...listTs(join(SERVER, 'test')),
-  ...listTs(join(ROOT, 'reviewer-core', 'src')),
-  ...listTs(join(ROOT, 'reviewer-core', 'test')),
-];
+const files = [...new Set([...scan, ...tests].flatMap((folder) => listTs(join(BACKEND, folder))))];
 
 /** @type {{ rule: string, file: string, line: number, text: string, message: string }[]} */
 const violations = [];
 for (const abs of files) {
-  const rel = relative(SERVER, abs).split(sep).join('/');
+  const rel = relative(BACKEND, abs).split(sep).join('/');
   const rules = RULES.filter((r) => r.applies(rel));
   if (rules.length === 0) continue;
   const source = readFileSync(abs, 'utf8');

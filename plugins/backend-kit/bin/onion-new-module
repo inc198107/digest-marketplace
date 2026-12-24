@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# Scaffold a DevDigest server module by onion rings: onion-new-module <name> [--entity <Name>]
+# Scaffold a backend module by onion rings: onion-new-module <name> [--entity <Name>]
 set -eu
 exec node "$(cd "$(dirname "${BASH_SOURCE[0]}")/../skills/onion-architecture/scripts" && pwd)/new-module.mjs" "$@"

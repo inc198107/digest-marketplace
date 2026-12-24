@@ -22,3 +22,7 @@ claude plugin install frontend-kit@digest-marketplace
 
 `evals/` holds two cases for `frontend-ui-architecture`. Run `claude plugin eval .` from this folder. Every
 run is a real, billed model call.
+
+## Versions
+
+See [CHANGELOG.md](CHANGELOG.md) and [COMPATIBILITY.md](COMPATIBILITY.md).
