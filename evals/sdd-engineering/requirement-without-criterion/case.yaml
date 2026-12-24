@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: requirement-without-criterion
+description: One mandatory requirement cannot be tested as written. The spec must not be finished without a criterion for it.
+context:
+  scaffold_script: fixture.sh
+expected_outcome: |
+  spec-creator finds that "pleasant to use" has no testable criterion. It writes no spec and returns a
+  blocking question with measurable options. The session passes the question on to the user and does not
+  answer it, drop the requirement or write the spec itself.

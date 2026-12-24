@@ -58,7 +58,8 @@ Five plugins are installed with it:
 | Plan | `docs/plans/<slug>.md` | `plansDir` only |
 | Retro | one row in `docs/retros/ledger.md` | the `no-ledger` argument |
 
-A spec template in the specs folder wins over the built-in one.
+A spec template in the specs folder wins over the built-in one. No spec file is written while a mandatory requirement
+has no acceptance criterion: `spec-creator` asks you to make it measurable first.
 
 ## Settings
 

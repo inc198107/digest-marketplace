@@ -27,9 +27,21 @@ The first lines of the output name the loaded plugins. If an agent of the plugin
 | Case | Checks |
 |---|---|
 | `spec-and-plan-small-feature` | The fixed scenario: `spec-creator` and `implementation-planner` prepare one small feature, without code |
+| `requirement-without-criterion` | A mandatory requirement that cannot be tested as written stops the spec until the user makes it measurable |
 | `unrelated-question` | A question about existing code starts no agent and no skill of the plugin |
 
 The prompt of the fixed scenario names the two agents. It measures their work, not whether Claude picks them.
+
+Run `requirement-without-criterion` on Haiku too, because a stronger model hides a weak rule. Runs that ended with a
+finished spec, which is the failure:
+
+| Model | sdd-engineering 1.0.1 | sdd-engineering 1.1.0 |
+|---|---:|---:|
+| Haiku 5.5 | 2 of 2 | 0 of 5 |
+| Sonnet 5.6 | 0 of 3 | 0 of 3 |
+
+The judge of `03-asks-about-the-requirement` sometimes splits its votes on a good answer and the run scores 0.71. Read
+the answer before you call it a regression.
 
 ## Measure the cost
 
