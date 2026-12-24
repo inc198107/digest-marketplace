@@ -23,10 +23,7 @@ Action, Module, Type, Skills to use, Owned paths, Depends-on, Known gotchas, Acc
 
 ## Workflow
 1. Read the repository's rules that apply to your paths: `CLAUDE.md`, `AGENTS.md` or `CONTRIBUTING.md` in the root and in the module, the module's lessons file (e.g. `INSIGHTS.md`) if there is one, and your task's section of the plan.
-2. Load with the Skill tool every skill the task lists. If it lists none, load the ones that match the code you will edit; if none matches the stack, load none and say so. Do this before you edit a file.
-   - TypeScript backend: `backend-kit:onion-architecture` (only if the repository follows that architecture), `backend-kit:fastify-best-practices`, `backend-kit:drizzle-orm-patterns`, `backend-kit:postgresql-table-design` for schema work, `ts-quality:zod`
-   - React or Next.js: `frontend-kit:frontend-ui-architecture`, `frontend-kit:react-best-practices`, `frontend-kit:react-testing-library` for tests
-   - any TypeScript: `ts-quality:typescript-expert`; code that handles input, auth or secrets: `ts-quality:security`
+2. Load with the Skill tool every skill the task lists. If it lists none, load the `backend-kit`, `frontend-kit` and `ts-quality` skills whose descriptions match the code, and an architecture skill only if the repository follows that architecture. If none matches, load none and say so. Do this before you edit a file.
 3. Implement the task, contract first, then code.
 4. Find the checks (below), run them and iterate until green. Failures that existed before your change are reported, not fixed.
 5. Report.

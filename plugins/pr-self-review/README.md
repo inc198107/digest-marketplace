@@ -9,7 +9,7 @@ Run it with `/pr-self-review:pr-self-review`, and with `--incremental` after fix
 ## Install
 
 ```sh
-claude plugin marketplace add inc198107/digest-marketplace
+claude plugin marketplace add https://github.com/inc198107/digest-marketplace.git
 claude plugin install pr-self-review@digest-marketplace
 ```
 

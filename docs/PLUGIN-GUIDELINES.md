@@ -29,6 +29,8 @@ plugins/<name>/
 - ✔ The four files in the last line are required. The README names every skill and agent, says how to install the
   plugin, and warns about hooks and paid calls.
 - ✔ The changelog has an entry for the current version.
+- ✔ Evals of a plugin with dependencies live in `evals/<name>/` of this repository and name every plugin they
+  need. See [evals](../evals/README.md).
 - COMPATIBILITY.md names the minimum Claude Code version, what needs it, and the other requirements.
 - **A plugin sees only its own files.** ✔ It is copied to a cache when it is installed. Use
   `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`, never `.claude/skills/...` or `../`.

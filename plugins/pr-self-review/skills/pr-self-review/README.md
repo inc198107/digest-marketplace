@@ -54,7 +54,7 @@ PR is checked. Critical findings in files that are not part of the commit do not
 | [scripts/gate.mjs](scripts/gate.mjs) | Hook entry point |
 | `scripts/lib/` | opt-in and routing config, glob matcher, git helpers, skill discovery, routing, command detection, verdicts, runs |
 | `tests/` (plugin root) | `node --test`: glob, command detection, routing, and the plan → record → gate flow on a temp repo |
-| `evals/` (plugin root) | Three cases in the `claude plugin eval` layout |
+| [`evals/pr-self-review/`](https://github.com/inc198107/digest-marketplace/tree/main/evals) of the marketplace repository | Three cases in the `claude plugin eval` layout |
 
 The hook itself is registered in `hooks/hooks.json` of the plugin.
 
@@ -86,7 +86,7 @@ repositories that are set up for it:
   frontmatter is routed by those globs automatically; any other unrouted skill is reported.
 - **Tests:** `node --test tests/*.test.mjs` from the plugin root (hermetic; needs git and Node ≥ 22).
 - **Eval:** with Claude Code v2.1.269+ run `claude plugin eval .`
-  from the plugin root. These are real, billed model runs.
+  from the root of the marketplace repository. These are real, billed model runs.
 - Run data: `$(git rev-parse --git-path pr-self-review)` keeps the last 10 runs and one verdict
   per branch. It lives in `.git` and is never committed.
 

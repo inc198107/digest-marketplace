@@ -12,6 +12,7 @@ Read these first:
 .claude-plugin/marketplace.json   the catalog
 plugins/<name>/                   one folder per plugin
 docs/                             rules for this repository
+evals/                            evals of plugins with dependencies
 scripts/                          repository checks, release helpers and the MCP build
 ```
 
@@ -37,4 +38,5 @@ of this on every pull request.
 To try a plugin without installing it, start `claude --plugin-dir plugins/<name>`. For a plugin with
 dependencies, pass `--plugin-dir` once for each.
 
-Evals are real, billed model calls. CI does not run them.
+Evals are real, billed model calls. CI does not run them. [evals/README.md](evals/README.md) says how to run them
+and how to measure the cost of `sdd-engineering`.
